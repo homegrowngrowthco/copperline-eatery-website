@@ -114,7 +114,7 @@ This project survived the **2026-05-04** complete machine wipe.
 **Followup needed:**
 - If you intend to deploy from this machine, verify `git push` works to the remote.
 - Re-auth `netlify` CLI if you want local Netlify CLI access (deploys go via GH Actions, so not strictly needed).
-- Rotate `NETLIFY_AUTH_TOKEN` in GitHub Actions secrets as part of post-malware rotation (see `claude_projects/ROTATION-LIST.md`).
+- Done: `NETLIFY_AUTH_TOKEN` was rotated after the wipe (Ian, ops issue 280 B16b, 2026-11-29; this repo's secret was last set 2026-09-17).
 ## Documentation & Logging Conventions
 - **`docs/SESSION_LOG.md` is the ONLY session history.** At session close, write ONE entry there (20 lines or fewer: what shipped, commit SHAs, how verified, revert path, gotchas), newest first. Never duplicate the entry into this file or STATUS.md.
 - **STATUS.md is a live-state snapshot only** (25 lines or fewer): deployed URL, what is live vs in flight, pointers. Update it in place; move nothing into it.
