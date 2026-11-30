@@ -6,7 +6,9 @@
 // brunch/diner/cafe Google listings (rating, reviews, GBP photo count, claimed, website domain).
 //
 // Usage (creds are DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD in growth-engine/.env):
-//   node --env-file=../../growth-engine/.env scripts/local-pack-check.mjs [--out=audits/local-pack-<date>.json]
+//   node --env-file=C:/Users/Ian/OneDrive/Documents/claude_projects/growth-engine/.env scripts/local-pack-check.mjs [--out=audits/local-pack-<date>.json]
+// (The relative ../../growth-engine/.env no longer resolves: this repo left OneDrive in op #1549.
+// The hint in the error message below still names the old relative path.)
 // First used for audits/AUDIT-GROWTH-2026-08-29.md. Compare against that file's section 3.3 / 3.4.
 import { writeFileSync } from 'node:fs';
 
