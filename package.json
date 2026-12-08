@@ -12,6 +12,7 @@
     "astro": "astro",
     "typecheck": "astro check",
     "qa:docs": "node scripts/lint-docs.mjs",
+    "qa:social": "node scripts/social-post.selftest.mjs",
     "qa:functions": "node scripts/fn-check.mjs",
     "qa:blog-gates": "node scripts/blog-gates.mjs",
     "qa:local-pack": "node scripts/local-pack-check.selftest.mjs",

@@ -54,6 +54,13 @@ export const SAME_AS = [
   'https://www.theq997.com/directory/business/the-copperline-eatery/',
 ] as const;
 
+// Review links for the weekly Facebook post (op #1889, Ian on
+// claude-projects-ops #154). The Google place id is the restaurant's listing in
+// audits/local-pack-2026-11-21.json; the Yelp page is the one in SAME_AS above.
+export const GOOGLE_PLACE_ID = 'ChIJ7Xi7Aobd5okRt_LLpQD5dbQ';
+export const GOOGLE_REVIEW_URL = `https://search.google.com/local/writereview?placeid=${GOOGLE_PLACE_ID}`;
+export const YELP_URL = 'https://www.yelp.com/biz/the-copperline-eatery-chicopee-3';
+
 export const AREA_SERVED = [
   { '@type': 'AdministrativeArea', name: 'Chicopee' },
   { '@type': 'AdministrativeArea', name: 'Springfield' },
