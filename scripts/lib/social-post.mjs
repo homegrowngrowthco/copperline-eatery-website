@@ -1,14 +1,19 @@
-// Pure helpers for the weekly specials post to Facebook and Instagram (op #1658).
-// No network and no git here, so scripts/social-post.selftest.mjs can test every
-// rule offline. The runner is scripts/social-post.mjs; the trigger is
-// .github/workflows/social-post.yml.
+// Pure helpers for the weekly specials post to the Facebook Page (op #1658;
+// Facebook only since op #1889, Ian on claude-projects-ops #154, 2026-11-22 and
+// 2026-12-08: "Facebook only for now"). No network and no git here, so
+// scripts/social-post.selftest.mjs can test every rule offline. The runner is
+// scripts/social-post.mjs; the trigger is .github/workflows/social-post.yml.
 
 export const SITE = 'https://copperlineeatery.com';
 export const SPECIALS_URL = `${SITE}/specials`;
 export const GRAPH_VERSION = 'v27.0'; // latest Graph API version on 2026-11-17 (changelog: introduced 2026-11-04)
 export const TAG_PREFIX = 'social-posted';
-export const ALL_PLATFORMS = ['facebook', 'instagram'];
-export const CAPTION_MAX = 2200; // Instagram caption cap; Facebook allows more
+// Facebook is the only platform. Instagram was removed on purpose (Ian, #154);
+// adding it back means new code, not a setting.
+export const ALL_PLATFORMS = ['facebook'];
+export const CAPTION_MAX = 2200; // kept short on purpose; Facebook itself allows far more
+// Ian's hashtags, exactly these, in this order, always last (#154, 2026-12-08).
+export const HASHTAGS = '#copperline #breakfast #chicopee #massachusetts #westernmass';
 export const DEFAULT_MAX_AGE_DAYS = 6; // a board older than this is never posted (Saturday board, through Friday)
 
 // Same rule as src/pages/specials/[date].astro: the board's date is updatedAt's
@@ -70,19 +75,54 @@ export function cleanText(s) {
     .trim();
 }
 
+// The board is written in diner shorthand ("w/ 2 eggs + toast", "eggs n
+// toast"). Spell it out so the post reads like a sentence.
+export function plainDesc(s) {
+  return cleanText(s)
+    .replace(/\bw\/\s*/gi, 'with ')
+    .replace(/\s*\+\s*/g, ' and ')
+    .replace(/(^|\s)n(?=\s)/g, '$1and')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function formatItem(item) {
   const name = cleanText(item && item.name);
   if (!name) return null;
-  let desc = cleanText(item.description);
+  let desc = plainDesc(item.description);
   if (desc) desc = desc.charAt(0).toLowerCase() + desc.slice(1);
   const price = cleanText(item.price);
-  return `${name}${desc ? ` (${desc})` : ''}${price ? `, ${price}` : ''}`;
+  const withDesc = desc ? (/^with\b/.test(desc) ? `${name} ${desc}` : `${name} (${desc})`) : name;
+  return `${withDesc}${price ? `, ${price}` : ''}`;
 }
 
-export function buildCaption(data, { max = CAPTION_MAX } = {}) {
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// "2026-12-05" -> "Saturday, December 5"
+export function longDate(dateStr) {
+  const d = new Date(`${dateStr}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  return `${DAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+}
+
+// facts come from src/data/restaurant.ts (the runner loads it): the street
+// address, the town and HOURS_DISPLAY. Nothing in the caption is written here
+// by hand except the plain connecting words.
+export function buildCaption(data, { max = CAPTION_MAX, facts = {} } = {}) {
   const items = (data && Array.isArray(data.specials) ? data.specials : []).map(formatItem).filter(Boolean);
-  const head = "This week's specials at The Copperline Eatery in Chicopee:";
-  const tail = `See the board: ${SPECIALS_URL}\n\n#ChicopeeMA #breakfast #specials`;
+  const date = longDate(boardDate(data));
+  const head = date
+    ? `Here's what's on the specials board this week, starting ${date}.`
+    : "Here's what's on the specials board this week.";
+  const where = facts.street && facts.town ? `${facts.street}, ${facts.town}` : null;
+  const hours = facts.hours ? `Open ${facts.hours}` : null;
+  const info = [where, hours].filter(Boolean);
+  const tail = [
+    ...(info.length ? [...info, ''] : []),
+    `Past boards are on our website: ${SPECIALS_URL}`,
+    '',
+    HASHTAGS,
+  ].join('\n');
   const compose = (list, more) =>
     [head, '', ...list.map((l) => `• ${l}`), ...(more ? ['• and more on the board'] : []), '', tail].join('\n');
   let kept = items.slice();
@@ -91,22 +131,22 @@ export function buildCaption(data, { max = CAPTION_MAX } = {}) {
     kept = kept.slice(0, -1);
     caption = compose(kept, true);
   }
-  return caption.length > max ? caption.slice(0, max) : caption;
+  // Never cut the hashtags off: drop items first (above); this is a last resort.
+  return caption.length > max ? caption.slice(0, max - HASHTAGS.length - 2) + '\n\n' + HASHTAGS : caption;
 }
 
-// The board photo through the Netlify Image CDN, cropped to 1080x1350 (4:5,
-// the tallest ratio Instagram accepts; board photos are 3:4) as a JPEG
-// (Instagram accepts JPEG only). Same CDN the site already uses for og:image.
+// The board photo through the Netlify Image CDN, 1080 wide as a JPEG, not
+// cropped, so the whole board shows. Same CDN the site already uses for og:image.
 export function imageFor(data) {
   const key = data && data.board && data.board.key;
   if (!key || !/^[A-Za-z0-9._-]+$/.test(key)) return null;
-  return `${SITE}/.netlify/images?url=/specials-board/${key}&w=1080&h=1350&fit=cover&fm=jpg&q=85`;
+  return `${SITE}/.netlify/images?url=/specials-board/${key}&w=1080&fm=jpg&q=85`;
 }
 
 // Decide what to post. Returns { action: 'skip', reason } or
 // { action: 'post', date, week, caption, image, targets, warnings }, where each
 // target is { platform, tag, mode: 'photo' | 'link' }.
-export function plan({ data, postedTags = new Set(), now = new Date(), maxAgeDays = DEFAULT_MAX_AGE_DAYS, platforms = ALL_PLATFORMS }) {
+export function plan({ data, postedTags = new Set(), now = new Date(), maxAgeDays = DEFAULT_MAX_AGE_DAYS, platforms = ALL_PLATFORMS, facts = {} }) {
   const date = boardDate(data);
   if (!date) return { action: 'skip', reason: 'specials.json has no updatedAt date' };
   if (!Array.isArray(data.specials) || data.specials.filter((s) => formatItem(s)).length === 0) {
@@ -127,15 +167,13 @@ export function plan({ data, postedTags = new Set(), now = new Date(), maxAgeDay
       already.push(platform);
       continue;
     }
-    if (platform === 'instagram' && !image) {
-      warnings.push(`board ${date} has no photo; Instagram needs an image, so Instagram is skipped this week`);
-      continue;
-    }
+    if (platform !== 'facebook') continue; // belt and braces: only Facebook is ever a target
     targets.push({ platform, tag, mode: image ? 'photo' : 'link' });
   }
   if (targets.length === 0) {
     const why = already.length ? `already posted for ${week} (${already.join(', ')})` : 'nothing to post';
     return { action: 'skip', reason: why, warnings };
   }
-  return { action: 'post', date, week, caption: buildCaption(data), image, targets, warnings };
+  if (!image) warnings.push(`board ${date} has no photo; posting the list with a link to ${SPECIALS_URL} instead`);
+  return { action: 'post', date, week, caption: buildCaption(data, { facts }), image, targets, warnings };
 }

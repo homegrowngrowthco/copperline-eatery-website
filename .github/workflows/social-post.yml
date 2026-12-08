@@ -1,8 +1,9 @@
 name: Specials Social Post
 
 # Op #1658 (2026-11-17, Ian: "Build facebook & instagram automation now for
-# specials posts"). Posts the weekly specials board to the Facebook Page and
-# its linked Instagram professional account, via scripts/social-post.mjs.
+# specials posts"). Posts the weekly specials board to the Facebook Page, via
+# scripts/social-post.mjs. Facebook only (op #1889, Ian on
+# claude-projects-ops #154): there is no Instagram path in the code.
 #
 # Trigger: a specials publish is a commit to master (commitSpecialsToRepo in
 # netlify/functions/lib/specials.ts), which runs "Deploy to Netlify". When that
@@ -16,8 +17,7 @@ name: Specials Social Post
 # or gh workflow disable "Specials Social Post".
 #
 # Secrets (names only): META_PAGE_ID, META_PAGE_TOKEN (long-lived Page access
-# token), optional META_IG_USER_ID. Variables: SOCIAL_POST_LIVE,
-# SOCIAL_POST_PLATFORMS (default facebook,instagram).
+# token). Variable: SOCIAL_POST_LIVE.
 #
 # A failure is a red run with one ::error:: line (the ops health digest reports
 # red runs). This is a separate workflow, so it never blocks a site publish.
@@ -67,10 +67,8 @@ jobs:
       - name: Post the specials board
         env:
           SOCIAL_POST_LIVE: ${{ (vars.SOCIAL_POST_LIVE == 'true' && inputs.force_dry_run != true) && 'true' || 'false' }}
-          SOCIAL_POST_PLATFORMS: ${{ vars.SOCIAL_POST_PLATFORMS || 'facebook,instagram' }}
           META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
-          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Weekly specials board -> Facebook Page photo post + Instagram post (op #1658).
+// Weekly specials board -> Facebook Page photo post (op #1658; Facebook only
+// since op #1889, Ian on claude-projects-ops #154: there is no Instagram code
+// path at all).
 //
 // Runs from .github/workflows/social-post.yml after every successful production
 // deploy of master (a specials publish is a commit to master, so that is the
@@ -10,18 +12,17 @@
 // the live /specials page and the image, then prints the caption and image URL.
 //
 // Idempotency: each successful post pushes a git tag
-// social-posted/<platform>/<ISO week of the board>, e.g.
-// social-posted/facebook/2026-W46. A week that already has its tag is skipped,
-// per platform, so a Facebook success plus an Instagram failure retries only
-// Instagram. Tags do not trigger the deploy workflow (it runs on branch pushes).
+// social-posted/facebook/<ISO week of the board>, e.g.
+// social-posted/facebook/2026-W46. A week that already has its tag is skipped.
+// Tags do not trigger the deploy workflow (it runs on branch pushes).
 //
 // Failure: one ::error:: line and exit 1 (a red run, which the ops health
 // digest reports). This workflow is separate from the deploy, so it can never
 // block a site publish.
 //
-// Env: SOCIAL_POST_LIVE, SOCIAL_POST_PLATFORMS (default facebook,instagram),
-// META_PAGE_ID, META_PAGE_TOKEN (a long-lived Page access token), optional
-// META_IG_USER_ID (otherwise read from the Page's instagram_business_account).
+// Env: SOCIAL_POST_LIVE, META_PAGE_ID, META_PAGE_TOKEN (a long-lived Page
+// access token). The caption's address and hours come from
+// src/data/restaurant.ts.
 //
 // Flags: --data=<path> (default src/data/specials.json), --dry-run,
 // --max-age-days=<n>, --offline (no network and no git: needs --posted-tags,
@@ -32,8 +33,14 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   GRAPH_VERSION, SPECIALS_URL, TAG_PREFIX, DEFAULT_MAX_AGE_DAYS,
-  plan, parseLsRemoteTags, parsePlatforms,
+  plan, parseLsRemoteTags, ALL_PLATFORMS,
 } from './lib/social-post.mjs';
+
+// Address and hours for the caption, from the same file the site renders.
+export async function loadFacts(file = new URL('../src/data/restaurant.ts', import.meta.url)) {
+  const r = await import(file);
+  return { street: r.ADDRESS?.streetAddress, town: r.ADDRESS?.addressLocality, hours: r.HOURS_DISPLAY };
+}
 
 const GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -90,7 +97,7 @@ async function checkImage(fetchFn, url) {
   const type = res.headers.get('content-type') || '';
   const len = Number(res.headers.get('content-length') || 0);
   if (!res.ok || !type.startsWith('image/jpeg')) throw new Error(`image check failed: HTTP ${res.status}, content-type ${type || 'none'}`);
-  if (len > 8 * 1024 * 1024) throw new Error(`image is ${len} bytes; Instagram's cap is 8 MB`);
+  if (len > 8 * 1024 * 1024) throw new Error(`image is ${len} bytes; kept under 8 MB for the Page photo upload`);
   return { type, len };
 }
 
@@ -101,28 +108,6 @@ async function postFacebook(fetchFn, env, p, target) {
   }
   const r = await graph(fetchFn, 'POST', `${env.META_PAGE_ID}/feed`, { message: p.caption, link: SPECIALS_URL }, env.META_PAGE_TOKEN);
   return r.id;
-}
-
-async function igUserId(fetchFn, env) {
-  if (env.META_IG_USER_ID) return env.META_IG_USER_ID;
-  const r = await graph(fetchFn, 'GET', `${env.META_PAGE_ID}`, { fields: 'instagram_business_account' }, env.META_PAGE_TOKEN);
-  const id = r.instagram_business_account?.id;
-  if (!id) throw new Error('the Facebook Page has no linked Instagram professional account (instagram_business_account is empty)');
-  return id;
-}
-
-async function postInstagram(fetchFn, env, p, { pollMs = 10000 } = {}) {
-  const ig = await igUserId(fetchFn, env);
-  const container = await graph(fetchFn, 'POST', `${ig}/media`, { image_url: p.image, caption: p.caption }, env.META_PAGE_TOKEN);
-  for (let i = 0; i < 6; i++) {
-    const s = await graph(fetchFn, 'GET', `${container.id}`, { fields: 'status_code' }, env.META_PAGE_TOKEN);
-    if (s.status_code === 'FINISHED') break;
-    if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new Error(`Instagram container ${s.status_code}`);
-    if (i === 5) throw new Error(`Instagram container not ready after polling (last status ${s.status_code})`);
-    await sleep(pollMs);
-  }
-  const pub = await graph(fetchFn, 'POST', `${ig}/media_publish`, { creation_id: container.id }, env.META_PAGE_TOKEN);
-  return pub.id;
 }
 
 export async function main(argv = process.argv.slice(2), env = process.env, deps = {}) {
@@ -140,7 +125,8 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
   }
 
   const data = JSON.parse(readFileSync(args.data || 'src/data/specials.json', 'utf8'));
-  const platforms = parsePlatforms(env.SOCIAL_POST_PLATFORMS);
+  const platforms = ALL_PLATFORMS; // Facebook only; no setting turns anything else on
+  const facts = deps.facts || (await loadFacts());
   const maxAgeDays = args['max-age-days'] !== undefined ? Number(args['max-age-days']) : DEFAULT_MAX_AGE_DAYS;
   const now = args.now ? new Date(args.now) : new Date();
 
@@ -151,7 +137,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
     postedTags = parseLsRemoteTags(git(['ls-remote', '--tags', 'origin', `refs/tags/${TAG_PREFIX}/*`]));
   }
 
-  const p = plan({ data, postedTags, now, maxAgeDays, platforms });
+  const p = plan({ data, postedTags, now, maxAgeDays, platforms, facts });
   for (const w of p.warnings || []) log(`::warning::${w}`);
   if (p.action === 'skip') {
     log(`skip: ${p.reason}`);
@@ -186,7 +172,8 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
   for (const t of p.targets) {
     let id;
     try {
-      id = t.platform === 'facebook' ? await postFacebook(fetchFn, env, p, t) : await postInstagram(fetchFn, env, p, timing.ig);
+      if (t.platform !== 'facebook') throw new Error(`refusing to post to ${t.platform}: Facebook only`);
+      id = await postFacebook(fetchFn, env, p, t);
       log(`${t.platform}: posted, id ${id}`);
     } catch (err) {
       failures.push(`${t.platform}: ${err.message}`);
