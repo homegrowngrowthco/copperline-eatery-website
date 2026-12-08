@@ -6,6 +6,13 @@ Merged from CLAUDE.md `## Session Log` + STATUS.md `### Session N` entries on 20
 
 ---
 
+### Op #1889 - 2026-12-08 - local-pack script fixes, DoorDash check sheet for Dad
+**Shipped:** `scripts/local-pack-check.mjs`: organic rank is read through the breadcrumb when Google wraps the link as `google.com/goto` (title fallback only when nothing else is readable, never a Yelp or Tripadvisor page); listing review counts and ratings come from the same run's live local pack, other rows show their database age; the missing-creds message names the absolute env-file path; the AI Overview pull is `--aio`, off by default; `--fixture=` replays a saved response with no network. `npm run qa:local-pack` (offline, 10 checks, fixture `scripts/fixtures/local-pack-response.json` built from the response shape). `scripts/print-doordash-check.mjs` writes `public/print/doordash-menu-check.html` (noindex): 153 breakfast and lunch items from `menuData.json` with a tick box and a DoorDash price line; prints to 3 letter pages at 10pt (2 pages would need about 8.5pt).
+**Not verified:** any real DataForSEO call (no paid run); the live proof is the 2027-02-22 gate run. Review QR code not made: no QR library in the dependencies and no Google review link in the repo.
+**Revert:** `git revert` the squash commit; the new files have no other users.
+
+---
+
 ### Op #1715 (continued) - 2026-11-22 - quote and inquiry forms record where the visit started; GA4 read access
 **Shipped:** hidden `landing-page` and `referrer` fields on both catering forms (`catering-quote`, `catering-inquiry`), filled by `fillVisitSource()` in `main.ts`: the first page of the tab's visit plus utm tags, and the referring host, kept in sessionStorage. The quote email gets a "Found us via:" line, and inquiry submissions carry the fields in the Netlify notification. `ga4-auth.py` (one-time read-only consent, separate token file) and `ga4-analytics.py` (key events, lead events by landing page and source).
 **Correction:** GA4 has recorded `catering_quote_submit` and `catering_inquiry_submit` since before this op; the gate report's "no GA4 access" was about read access, not tracking.
