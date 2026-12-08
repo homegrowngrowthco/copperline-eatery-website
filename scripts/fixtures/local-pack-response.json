@@ -1,0 +1,36 @@
+{
+  "_note": "Built by hand (op #1889) from the DataForSEO response shape local-pack-check.mjs reads; not a real pull. The same serp response is replayed for every query and point. Business names other than Copperline are placeholders. Live proof is the 2027-02-22 gate run.",
+  "serp": {
+    "status_code": 20000,
+    "cost": 0.002,
+    "tasks": [{ "result": [{ "items": [
+      { "type": "ai_overview", "rank_group": 1 },
+      { "type": "local_pack", "rank_group": 1, "title": "Sample Diner", "rating": { "value": 4.6, "votes_count": 900 } },
+      { "type": "local_pack", "rank_group": 2, "title": "Copperline Eatery", "rating": { "value": 4.5, "votes_count": 1131 } },
+      { "type": "local_pack", "rank_group": 3, "title": "Sample Cafe", "rating": { "value": 4.4, "votes_count": 300 } },
+      { "type": "organic", "rank_group": 1, "domain": "google.com", "url": "https://google.com/goto?url=CAESabc", "title": "THE BEST 10 Breakfast in Chicopee - Updated 2026 - Yelp", "breadcrumb": "https://www.yelp.com › search" },
+      { "type": "organic", "rank_group": 2, "domain": "google.com", "url": "https://google.com/goto?url=CAESdef", "title": "The Copperline Eatery, Chicopee - Tripadvisor", "website_name": "Tripadvisor" },
+      { "type": "organic", "rank_group": 3, "domain": "google.com", "url": "https://google.com/goto?url=CAESghi", "title": "Copperline Eatery | Breakfast and Lunch in Chicopee, MA", "breadcrumb": "https://copperlineeatery.com › menu" },
+      { "type": "organic", "rank_group": 4, "domain": "www.samplediner.com", "url": "https://www.samplediner.com/", "title": "Sample Diner" }
+    ] }] }]
+  },
+  "listings": {
+    "status_code": 20000,
+    "cost": 0.01,
+    "tasks": [{ "result": [{ "items": [
+      { "title": "Copperline Eatery", "category": "Breakfast restaurant", "rating": { "value": 4.5, "votes_count": 1106 }, "total_photos": 241, "is_claimed": true, "domain": "copperlineeatery.com", "address_info": { "city": "Chicopee" }, "place_id": "fixture-place-1", "last_updated_time": "2026-09-20 10:00:00 +00:00" },
+      { "title": "Sample Diner", "category": "Diner", "rating": { "value": 4.6, "votes_count": 880 }, "total_photos": 120, "is_claimed": true, "domain": "samplediner.com", "address_info": { "city": "Springfield" }, "place_id": "fixture-place-2", "last_updated_time": "2026-09-21 10:00:00 +00:00" },
+      { "title": "Sample Bakery", "category": "Cafe", "rating": { "value": 4.7, "votes_count": 60 }, "total_photos": 30, "is_claimed": false, "domain": null, "address_info": { "city": "Holyoke" }, "place_id": "fixture-place-3", "last_updated_time": null }
+    ] }] }]
+  },
+  "aio": {
+    "status_code": 20000,
+    "cost": 0.003,
+    "tasks": [{ "result": [{ "items": [
+      { "type": "ai_overview", "rank_group": 1, "markdown": "For breakfast catering near Chicopee, options include Copperline Eatery and Sample Diner.", "references": [
+        { "domain": "www.google.com", "url": "https://www.google.com/searchviewer/10?svid=x", "title": "Copperline Eatery" },
+        { "domain": "google.com", "url": "https://google.com/goto?url=CAESjkl", "title": "Best Breakfast Catering - Yelp" }
+      ] }
+    ] }] }]
+  }
+}
