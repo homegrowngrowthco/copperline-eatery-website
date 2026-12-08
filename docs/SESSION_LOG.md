@@ -6,12 +6,35 @@ Merged from CLAUDE.md `## Session Log` + STATUS.md `### Session N` entries on 20
 
 ---
 
-### Op #1658 - 2026-11-17 - specials board auto-post to Facebook and Instagram, built as a dry run
-Ian ruled (op #1658 to-do cleanup): "Build facebook & instagram automation now for specials posts". The old to-do (Dad posts the board by hand) sat idle 80 days.
-**Shipped (branch `feat/specials-social-post-op1658`, `af5716f`, PR not merged):** `.github/workflows/social-post.yml` runs on `workflow_run` of "Deploy to Netlify" (success, push, master), the moment a published board is live, plus a daily 17:00 UTC backstop. `scripts/social-post.mjs` checks the live `/specials` page shows the board, checks the image (board through the Netlify Image CDN, `w=1080&h=1350&fit=cover&fm=jpg`, 4:5 is the tallest ratio Instagram takes, board photos are 3:4), then posts to the Page (`/photos`) and Instagram (container, poll `status_code`, `media_publish`), Graph API v27.0. Idempotency: git tags `social-posted/<platform>/<ISO week>`, per platform. A board older than 6 days is skipped. Text-only board: Facebook link post, no Instagram (no JPEG renderer in the build; SVG through the CDN stays SVG). Dry run unless the repo variable `SOCIAL_POST_LIVE` is `true`.
-**Verified:** `npm run qa:social` 20/20 offline (caption, week key, idempotency, staleness, dry run, mocked live run incl. an Instagram failure and missing secrets); a real dry run on the 2026-11-14 board passed the live and image checks (JPEG, 274,431 bytes) and posted nothing. Not verified: any real Graph call (no credentials yet). Local `npm run build` fails on Windows with a missing rolldown native binding (lockfile/platform, unrelated to this change; CI builds on Ubuntu).
-**Next:** Ian connects the Page (needs-ian issue in claude-projects-ops), then a session sets `SOCIAL_POST_LIVE=true` and dispatches the first post with Ian watching.
-**Revert:** close the PR, or after merge `gh workflow disable "Specials Social Post"`; `gh variable delete SOCIAL_POST_LIVE` returns it to dry run.
+### Op #1889 - 2026-12-08 - local-pack script fixes, DoorDash check sheet for Dad
+**Shipped:** `scripts/local-pack-check.mjs`: organic rank is read through the breadcrumb when Google wraps the link as `google.com/goto` (title fallback only when nothing else is readable, never a Yelp or Tripadvisor page); listing review counts and ratings come from the same run's live local pack, other rows show their database age; the missing-creds message names the absolute env-file path; the AI Overview pull is `--aio`, off by default; `--fixture=` replays a saved response with no network. `npm run qa:local-pack` (offline, 10 checks, fixture `scripts/fixtures/local-pack-response.json` built from the response shape). `scripts/print-doordash-check.mjs` writes `public/print/doordash-menu-check.html` (noindex): 153 breakfast and lunch items from `menuData.json` with a tick box and a DoorDash price line; prints to 3 letter pages at 10pt (2 pages would need about 8.5pt).
+**Not verified:** any real DataForSEO call (no paid run); the live proof is the 2027-02-22 gate run. Review QR code not made: no QR library in the dependencies and no Google review link in the repo.
+**Revert:** `git revert` the squash commit; the new files have no other users.
+
+---
+
+### Op #1715 (continued) - 2026-11-22 - quote and inquiry forms record where the visit started; GA4 read access
+**Shipped:** hidden `landing-page` and `referrer` fields on both catering forms (`catering-quote`, `catering-inquiry`), filled by `fillVisitSource()` in `main.ts`: the first page of the tab's visit plus utm tags, and the referring host, kept in sessionStorage. The quote email gets a "Found us via:" line, and inquiry submissions carry the fields in the Netlify notification. `ga4-auth.py` (one-time read-only consent, separate token file) and `ga4-analytics.py` (key events, lead events by landing page and source).
+**Correction:** GA4 has recorded `catering_quote_submit` and `catering_inquiry_submit` since before this op; the gate report's "no GA4 access" was about read access, not tracking.
+**Verify:** `qa:functions` with a new visit-source check; `tsc` clean on the changed files; CI build.
+**Revert:** PR #46 merged `2691c84` (head `fe14779`): `git revert -m 1 2691c84`; delete `~/.gsc/token-ga4.json`.
+**GA4 setup (2026-11-22/23):** Ian enabled the Analytics Admin and Data APIs in GCP project 463470497737 and starred `catering_quote_submit` as a key event (Admin > Data display > Events > Recent events tab; confirmed via the API). `catering_inquiry_submit` last fired 2026-10-08, outside the 28-day list, so it gets starred when it next fires; `ga4-analytics.py` flags it until then. First 90-day read: 7 quote + 3 inquiry events, all landing on `/` or `/catering`, none on a post; sources direct 5, google organic 4, bing 1. Landing sessions: /specials 109, breakfast-catering-quantities 33, brunch-mimosas 14.
+
+---
+
+### Op #1715 (continued) - 2026-11-22 - blog engine: no double-booked Mondays, real event photos, Ian's 11-20 answers as facts
+**Why:** the 11-20 draft run drafted December a second time on top of the four December posts merged on 11-10 (PRs #40 to #43 against the same four Mondays). Ian, on claude-projects-ops #223, said that every post needs a relevant photo that is not Copperline's own.
+**Shipped (engine PR):** `plan-month.mjs` marks a Monday that already has a post (on master or in an open `content/` PR, passed as `--taken`) as `taken`, and the workflow skips drafting, preview and PRs when nothing is left. `lib/commons-photo.mjs` and the generator give each event post a CC0, PD, CC BY or CC BY-SA Commons photo in `public/blog/<id>.jpg` with `imageCredit`/`imageCreditUrl`, rendered under the hero. `post-photo.mjs` is the hand tool for the same. `blog-gates.mjs` fails a local-event post that uses an own image (from 11-30) and a third-party photo with no credit. `GROUNDING_FACTS` holds Ian's 11-20 catering, Dec 31 and kids' answers, and the prompt forbids stating holiday hours or asking about small modifiers.
+**Verify:** `plan-month.mjs --self-test` passes 10 of 10; December 2026 now plans 0 slots and January skips 01-04 and 01-11. The generator `--dry-run` passes 5 of 5, `qa:blog-gates` and `qa:functions` pass, and a live Commons lookup found photos for 3 test events. The local `npm run build` is blocked by Windows Application Control on a native module under `C:\tmp`, so CI builds it instead.
+**Revert:** `git revert -m 1 <merge>`. Posts that already carry `imageCredit` still build without the feature, because Zod strips unknown keys.
+
+---
+
+### Op #1715 - 2026-11-21 - 12-week content gate re-measure (issue #230)
+**Shipped:** `audits/GATE-12WK-2026-11-21.md`, plus raw `audits/local-pack-2026-11-21.json` and `audits/aio-2026-11-21.json`. Measurement only, no code or content changed. DataForSEO spend $0.170, approved on claude-projects-ops issue #230.
+**Result:** gate not met. Non-branded clicks were 68 per 28 days against a target of 93. `/specials` now gets clicks (5). The http row is 444 because the GBP fix is still not done. CT pages are on hold because Somers got 1 click. Tier B published nothing from 09-21 to 11-30, so the next gate run is 2027-02-22 (dated-issues entry `copperline-12wk-gate-2`). Copperline is in 16 of 28 packs, up from 11. Copperline's GBP card is named in 5 of 8 AI Overviews; no site page is cited.
+**Gotchas:** (1) Google now wraps organic links in `google.com/goto?url=...`, so the organic column in `local-pack-check.mjs` reads "absent" everywhere. (2) The `business_listings/search` data is stale: Copperline's review and photo counts exactly match 09-24. Both fixes are a `../TODO.md` line. (3) The creds path is now `--env-file=C:/Users/Ian/OneDrive/Documents/claude_projects/growth-engine/.env`; the relative `../../growth-engine` path stopped working when the repo moved.
+**Revert:** `git revert` the merge; docs and data files only.
 
 ---
 
