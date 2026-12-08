@@ -6,6 +6,13 @@ Merged from CLAUDE.md `## Session Log` + STATUS.md `### Session N` entries on 20
 
 ---
 
+### Op #1893 - 2026-12-08 - review QR card for the register
+**Shipped:** Ian's "7 A" on claude-projects-ops #361. Dev dependencies `qrcode` and `jsqr` (his go). `scripts/print-review-qr.mjs` writes `public/print/review-qr.png` (1200 px) and `public/print/review-qr.html` (noindex, a 4 by 4 inch card) for `GOOGLE_REVIEW_URL` in `src/data/restaurant.ts` (the link op #1889 added for the Facebook post; the op #1889 note above that the repo had no review link was out of date).
+**Verify:** the script reads the PNG back with jsqr and fails unless it decodes to exactly that link; `npm run build` copies both files to `dist/print/`; the card was screenshotted from the built site.
+**Revert:** `git revert` the squash commit; nothing else uses the new files or packages.
+
+---
+
 ### Op #1889 - 2026-12-08 - local-pack script fixes, DoorDash check sheet for Dad
 **Shipped:** `scripts/local-pack-check.mjs`: organic rank is read through the breadcrumb when Google wraps the link as `google.com/goto` (title fallback only when nothing else is readable, never a Yelp or Tripadvisor page); listing review counts and ratings come from the same run's live local pack, other rows show their database age; the missing-creds message names the absolute env-file path; the AI Overview pull is `--aio`, off by default; `--fixture=` replays a saved response with no network. `npm run qa:local-pack` (offline, 10 checks, fixture `scripts/fixtures/local-pack-response.json` built from the response shape). `scripts/print-doordash-check.mjs` writes `public/print/doordash-menu-check.html` (noindex): 153 breakfast and lunch items from `menuData.json` with a tick box and a DoorDash price line; prints to 3 letter pages at 10pt (2 pages would need about 8.5pt).
 **Not verified:** any real DataForSEO call (no paid run); the live proof is the 2027-02-22 gate run. Review QR code not made: no QR library in the dependencies and no Google review link in the repo.

@@ -36,6 +36,8 @@
     "@astrojs/check": "^0.9.10",
     "esbuild": "^0.28.2",
     "gray-matter": "^4.0.3",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4",
     "typescript": "^6.0.3"
   }
 }
