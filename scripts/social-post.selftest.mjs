@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   buildCaption, isoWeek, plan, imageFor, cleanText, plainDesc, longDate, parseLsRemoteTags, tagName,
-  formatItem, wentUpDate, hoursLines,
+  formatItem, wentUpDate, weekendHours,
   CAPTION_MAX, HASHTAGS, ALL_PLATFORMS,
 } from './lib/social-post.mjs';
 import { main, loadFacts } from './social-post.mjs';
@@ -45,7 +45,12 @@ const FACTS = {
     { dayOfWeek: 'Saturday', opens: '06:00', closes: '13:30' },
     { dayOfWeek: 'Sunday', opens: '07:00', closes: '13:00' },
   ],
+  googleReviewUrl: 'https://search.google.com/local/writereview?placeid=TESTPLACE',
+  yelpUrl: 'https://www.yelp.com/biz/test-yelp-page',
 };
+const GOOGLE_LINE = `If you have a minute, a Google review helps us a lot: ${FACTS.googleReviewUrl}`;
+const YELP_LINE = `If you have a minute, a Yelp review helps us a lot: ${FACTS.yelpUrl}`;
+const reviewLinks = (c) => (c.match(/https:\/\/(search\.google\.com\/local\/writereview|www\.yelp\.com\/biz)\S*/g) || []).length;
 const NOW = new Date('2026-11-14T15:00:00Z');
 const EN = String.fromCharCode(0x2013);
 const EM = String.fromCharCode(0x2014);
@@ -62,14 +67,16 @@ const fixtureFile = (data) => {
 };
 
 // Caption builder
-await test('caption: date, every item, address and hours, link, hashtags last, no dashes', () => {
+await test('caption: date, every item, address, weekend hours, one review link, hashtags last, no dashes', () => {
   const c = buildCaption(board, { facts: FACTS });
-  assert.match(c, /^New specials board went up Saturday, November 14\. Here's what's on it:\n\n/);
+  assert.match(c, /^New Specials: November 14\n\n• /);
   assert.ok(c.includes('• Roast Beef Hash with 2 eggs and toast, $12.25'));
   assert.ok(c.includes('• Pineapple French Toast, $9.50'));
   assert.ok(c.includes('• Pulled Pork Omelet\n'), 'a null price adds nothing');
-  assert.ok(c.includes('\n\nFind us at 409 Broadway in Chicopee.\nMonday to Friday, 6 a.m. to 2 p.m.\nSaturday, 6 a.m. to 1:30 p.m.\nSunday, 7 a.m. to 1 p.m.\n\n'));
-  assert.ok(c.includes('Earlier weeks are at https://copperlineeatery.com/specials'));
+  assert.ok(c.includes('\n\nFind us at 409 Broadway in Chicopee.\nWeekend hours: Saturday 6 a.m. to 1:30 p.m., Sunday 7 a.m. to 1 p.m.\n\n'));
+  assert.ok(!/Monday|Friday/.test(c), 'weekday hours are not shown');
+  assert.ok(!c.includes('copperlineeatery.com/specials'), 'no link to earlier weeks');
+  assert.equal(reviewLinks(c), 1, 'exactly one review link');
   assert.ok(c.endsWith(`\n\n${HASHTAGS}`), 'the hashtags are the last line');
   assert.equal(HASHTAGS, '#copperline #breakfast #chicopee #massachusetts #westernmass');
   assert.equal((c.match(/#/g) || []).length, 5, 'exactly five hashtags');
@@ -94,13 +101,33 @@ await test('diner shorthand is spelled out as one list with a single "and"', () 
   assert.equal(longDate('2026-12-05'), 'Saturday, December 5');
 });
 await test('the date is the day the board went up, in Chicopee time', () => {
-  assert.equal(wentUpDate({ updatedAt: '2026-12-05T13:05:00.550Z' }), 'Saturday, December 5');
-  assert.equal(wentUpDate({ updatedAt: '2026-12-06T02:00:00.000Z' }), 'Saturday, December 5', '9 p.m. Saturday in Chicopee is Sunday in UTC');
+  assert.equal(wentUpDate({ updatedAt: '2026-12-05T13:05:00.550Z' }), 'December 5');
+  assert.equal(wentUpDate({ updatedAt: '2026-12-06T02:00:00.000Z' }), 'December 5', '9 p.m. Saturday in Chicopee is Sunday in UTC');
   assert.equal(wentUpDate({}), null);
 });
-await test('hours: same-hours days grouped, short clock times', () => {
-  assert.deepEqual(hoursLines(FACTS.hours), ['Monday to Friday, 6 a.m. to 2 p.m.', 'Saturday, 6 a.m. to 1:30 p.m.', 'Sunday, 7 a.m. to 1 p.m.']);
-  assert.deepEqual(hoursLines([{ dayOfWeek: ['Saturday', 'Sunday'], opens: '07:00', closes: '12:00' }]), ['Saturday and Sunday, 7 a.m. to noon']);
+await test('hours: weekend line, short clock times', () => {
+  assert.equal(weekendHours(FACTS.hours), 'Weekend hours: Saturday 6 a.m. to 1:30 p.m., Sunday 7 a.m. to 1 p.m.');
+  assert.equal(weekendHours([{ dayOfWeek: ['Saturday', 'Sunday'], opens: '07:00', closes: '12:00' }]), 'Weekend hours: Saturday 7 a.m. to noon, Sunday 7 a.m. to noon');
+  assert.equal(weekendHours(undefined), null);
+});
+await test('review link alternates by ISO week: odd = Yelp, even = Google', () => {
+  const odd = { ...board, updatedAt: '2026-12-05T13:05:00.550Z' }; // 2026-W49
+  const even = { ...board, updatedAt: '2026-11-14T11:13:15.654Z' }; // 2026-W46
+  assert.equal(isoWeek('2026-12-05'), '2026-W49');
+  const co = buildCaption(odd, { facts: FACTS });
+  const ce = buildCaption(even, { facts: FACTS });
+  assert.ok(co.includes(`\n\n${YELP_LINE}\n\n${HASHTAGS}`), co);
+  assert.ok(ce.includes(`\n\n${GOOGLE_LINE}\n\n${HASHTAGS}`), ce);
+  assert.equal(reviewLinks(co), 1);
+  assert.equal(reviewLinks(ce), 1);
+  assert.ok(!co.includes('google.com/local'));
+  assert.ok(!ce.includes('yelp.com'));
+});
+await test('no Yelp link set: an odd week falls back to Google', () => {
+  const odd = { ...board, updatedAt: '2026-12-05T13:05:00.550Z' };
+  const c = buildCaption(odd, { facts: { ...FACTS, yelpUrl: null } });
+  assert.ok(c.includes(GOOGLE_LINE));
+  assert.equal(reviewLinks(c), 1);
 });
 await test('em and en dashes from the vision extraction are cleaned', () => {
   assert.equal(cleanText(`Hash ${EM} with eggs`), 'Hash, with eggs');
@@ -113,14 +140,16 @@ await test('a very long board stays under the cap and keeps the link and hashtag
   const c = buildCaption({ ...board, specials: many }, { facts: FACTS });
   assert.ok(c.length <= CAPTION_MAX, `length ${c.length}`);
   assert.ok(c.includes('and more on the board'));
-  assert.ok(c.includes('https://copperlineeatery.com/specials'), 'the link survives truncation');
+  assert.equal(reviewLinks(c), 1, 'the review link survives truncation');
   assert.ok(c.endsWith(HASHTAGS));
 });
 await test('loadFacts reads address and hours from src/data/restaurant.ts', async () => {
   const f = await loadFacts();
   assert.equal(f.street, '409 Broadway');
   assert.equal(f.town, 'Chicopee');
-  assert.deepEqual(hoursLines(f.hours), ['Monday to Friday, 6 a.m. to 2 p.m.', 'Saturday, 6 a.m. to 1:30 p.m.', 'Sunday, 7 a.m. to 1 p.m.']);
+  assert.equal(weekendHours(f.hours), 'Weekend hours: Saturday 6 a.m. to 1:30 p.m., Sunday 7 a.m. to 1 p.m.');
+  assert.equal(f.googleReviewUrl, 'https://search.google.com/local/writereview?placeid=ChIJ7Xi7Aobd5okRt_LLpQD5dbQ');
+  assert.equal(f.yelpUrl, 'https://www.yelp.com/biz/the-copperline-eatery-chicopee-3');
 });
 
 // Week key and image

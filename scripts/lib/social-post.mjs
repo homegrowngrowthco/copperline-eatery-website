@@ -136,9 +136,9 @@ export function wentUpDate(data) {
   const u = data && typeof data.updatedAt === 'string' ? data.updatedAt : '';
   const t = new Date(u);
   if (!u || Number.isNaN(t.getTime())) return null;
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric' }).formatToParts(t);
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' }).formatToParts(t);
   const get = (k) => parts.find((p) => p.type === k)?.value;
-  return `${get('weekday')}, ${get('month')} ${get('day')}`;
+  return `${get('month')} ${get('day')}`;
 }
 
 // "06:00" -> "6 a.m.", "13:30" -> "1:30 p.m.", "12:00" -> "noon"
@@ -151,44 +151,43 @@ export function clock(hhmm) {
   return `${h12}${min === '00' ? '' : `:${min}`} ${h < 12 ? 'a.m.' : 'p.m.'}`;
 }
 
-const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-// OPENING_HOURS (schema.org specs from restaurant.ts) -> short lines, days with
-// the same hours grouped: "Monday to Friday, 6 a.m. to 2 p.m."
-export function hoursLines(specs) {
-  if (!Array.isArray(specs)) return [];
+// Ian (2026-12-08): only the weekend hours. One line from OPENING_HOURS:
+// "Weekend hours: Saturday 6 a.m. to 1:30 p.m., Sunday 7 a.m. to 1 p.m."
+export function weekendHours(specs) {
+  if (!Array.isArray(specs)) return null;
   const byDay = new Map();
   for (const s of specs) {
     for (const d of [].concat(s.dayOfWeek || [])) byDay.set(d, `${clock(s.opens)} to ${clock(s.closes)}`);
   }
-  const lines = [];
-  let i = 0;
-  while (i < WEEK.length) {
-    const h = byDay.get(WEEK[i]);
-    if (!h) { i++; continue; }
-    let j = i;
-    while (j + 1 < WEEK.length && byDay.get(WEEK[j + 1]) === h) j++;
-    const days = j === i ? WEEK[i] : j === i + 1 ? `${WEEK[i]} and ${WEEK[j]}` : `${WEEK[i]} to ${WEEK[j]}`;
-    lines.push(`${days}, ${h}`);
-    i = j + 1;
-  }
-  return lines;
+  const parts = ['Saturday', 'Sunday'].filter((d) => byDay.get(d)).map((d) => `${d} ${byDay.get(d)}`);
+  return parts.length ? `Weekend hours: ${parts.join(', ')}` : null;
 }
 
-// facts come from src/data/restaurant.ts (the runner loads it): street, town
-// and the OPENING_HOURS specs. Nothing in the caption is written here by hand
-// except the plain connecting words.
+// Ian (2026-12-08): ask for a review, alternating by the board's ISO week:
+// odd week = Yelp (it needs more reviews), even week = Google. With no Yelp
+// link set, every week asks for Google.
+export function reviewLine(data, facts = {}) {
+  const date = boardDate(data);
+  const weekNo = date ? Number(isoWeek(date).split('-W')[1]) : 0;
+  const yelp = weekNo % 2 === 1 && facts.yelpUrl;
+  if (yelp) return `If you have a minute, a Yelp review helps us a lot: ${facts.yelpUrl}`;
+  if (facts.googleReviewUrl) return `If you have a minute, a Google review helps us a lot: ${facts.googleReviewUrl}`;
+  return null;
+}
+
+// facts come from src/data/restaurant.ts (the runner loads it): street, town,
+// the OPENING_HOURS specs and the two review links. Nothing in the caption is
+// written here by hand except the plain connecting words.
 export function buildCaption(data, { max = CAPTION_MAX, facts = {} } = {}) {
   const items = (data && Array.isArray(data.specials) ? data.specials : []).map(formatItem).filter(Boolean);
   const date = wentUpDate(data);
-  const head = date ? `New specials board went up ${date}. Here's what's on it:` : "Here's what's on the specials board:";
+  const head = date ? `New Specials: ${date}` : 'New Specials';
   const where = facts.street && facts.town ? `Find us at ${facts.street} in ${facts.town}.` : null;
-  const info = [...(where ? [where] : []), ...hoursLines(facts.hours)];
-  // Full https address: a bare domain is not guaranteed to become a link in a
-  // Facebook post, and a link that cannot be tapped is the worse failure.
+  const info = [where, weekendHours(facts.hours)].filter(Boolean);
+  const review = reviewLine(data, facts);
   const tail = [
     ...(info.length ? [...info, ''] : []),
-    `Earlier weeks are at ${SPECIALS_URL}`,
-    '',
+    ...(review ? [review, ''] : []),
     HASHTAGS,
   ].join('\n');
   const compose = (list, more) =>
