@@ -39,7 +39,7 @@ import {
 // Address and hours for the caption, from the same file the site renders.
 export async function loadFacts(file = new URL('../src/data/restaurant.ts', import.meta.url)) {
   const r = await import(file);
-  return { street: r.ADDRESS?.streetAddress, town: r.ADDRESS?.addressLocality, hours: r.HOURS_DISPLAY };
+  return { street: r.ADDRESS?.streetAddress, town: r.ADDRESS?.addressLocality, hours: r.OPENING_HOURS };
 }
 
 const GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;

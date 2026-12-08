@@ -75,25 +75,48 @@ export function cleanText(s) {
     .trim();
 }
 
-// The board is written in diner shorthand ("w/ 2 eggs + toast", "eggs n
-// toast"). Spell it out so the post reads like a sentence.
+// "a" | "a and b" | "a, b and c"
+export function listJoin(parts) {
+  if (parts.length <= 1) return parts.join('');
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+// The usual plate sides. A "with" group made only of these is the sides; any
+// other group is what the dish comes with (a topping or filling).
+const SIDE = /^(\d+\s+)?(eggs?|toast|home ?fries|homefries|fries|hash ?browns?|potatoes|fruit( cup)?)$/i;
+
+// The board is written in diner shorthand ("w/ 2 eggs n toast n home fries,
+// w/ onions + peppers"). Read it as "with" groups of parts and spell it out:
+// toppings first, then the sides, as one comma list with a single final "and".
+// Nothing is added; parts only move between groups when the groups are clear.
 export function plainDesc(s) {
-  return cleanText(s)
-    .replace(/\bw\/\s*/gi, 'with ')
-    .replace(/\s*\+\s*/g, ' and ')
-    .replace(/(^|\s)n(?=\s)/g, '$1and')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const text = cleanText(s).replace(/\bw\/\s*/gi, 'with ').replace(/\s+/g, ' ').trim();
+  if (!/^with\s/i.test(text)) return { kind: 'note', text };
+  const groups = text
+    .replace(/^with\s+/i, '')
+    .split(/\s*,?\s+with\s+/i)
+    // Split only on the board's own separators (comma, "+", a lone "n"), never on a
+    // written "and", so a name like "mac and cheese" stays whole.
+    .map((g) => g.split(/\s*,\s*|\s*\+\s*|\s+n\s+/i).map((p) => p.trim()).filter(Boolean))
+    .filter((g) => g.length);
+  const isSides = (g) => g.every((p) => SIDE.test(p));
+  const sides = groups.filter(isSides);
+  const other = groups.filter((g) => !isSides(g));
+  if (other.length === 1 && sides.length >= 1) {
+    return { kind: 'with', text: `${listJoin(other[0])}, ${listJoin(sides.flat())}` };
+  }
+  return { kind: 'with', text: listJoin(groups.flat()) };
 }
 
 export function formatItem(item) {
   const name = cleanText(item && item.name);
   if (!name) return null;
-  let desc = plainDesc(item.description);
-  if (desc) desc = desc.charAt(0).toLowerCase() + desc.slice(1);
+  const d = plainDesc(item.description);
   const price = cleanText(item.price);
-  const withDesc = desc ? (/^with\b/.test(desc) ? `${name} ${desc}` : `${name} (${desc})`) : name;
-  return `${withDesc}${price ? `, ${price}` : ''}`;
+  let line = name;
+  if (d.text && d.kind === 'with') line = `${name} with ${d.text}`;
+  else if (d.text) line = `${name} (${d.text.charAt(0).toLowerCase()}${d.text.slice(1)})`;
+  return `${line}${price ? `, ${price}` : ''}`;
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -105,21 +128,66 @@ export function longDate(dateStr) {
   return `${DAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }
 
-// facts come from src/data/restaurant.ts (the runner loads it): the street
-// address, the town and HOURS_DISPLAY. Nothing in the caption is written here
-// by hand except the plain connecting words.
+// updatedAt is stamped by commitSpecialsToRepo (netlify/functions/lib/specials.ts)
+// at the moment the board is published to the site, so it is the day the board
+// went up. The caption uses that day in Chicopee's time zone, so an evening
+// publish is not read as the next day (UTC).
+export function wentUpDate(data) {
+  const u = data && typeof data.updatedAt === 'string' ? data.updatedAt : '';
+  const t = new Date(u);
+  if (!u || Number.isNaN(t.getTime())) return null;
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric' }).formatToParts(t);
+  const get = (k) => parts.find((p) => p.type === k)?.value;
+  return `${get('weekday')}, ${get('month')} ${get('day')}`;
+}
+
+// "06:00" -> "6 a.m.", "13:30" -> "1:30 p.m.", "12:00" -> "noon"
+export function clock(hhmm) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ''));
+  if (!m) return null;
+  const h = Number(m[1]), min = m[2];
+  if (h === 12 && min === '00') return 'noon';
+  const h12 = h % 12 || 12;
+  return `${h12}${min === '00' ? '' : `:${min}`} ${h < 12 ? 'a.m.' : 'p.m.'}`;
+}
+
+const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+// OPENING_HOURS (schema.org specs from restaurant.ts) -> short lines, days with
+// the same hours grouped: "Monday to Friday, 6 a.m. to 2 p.m."
+export function hoursLines(specs) {
+  if (!Array.isArray(specs)) return [];
+  const byDay = new Map();
+  for (const s of specs) {
+    for (const d of [].concat(s.dayOfWeek || [])) byDay.set(d, `${clock(s.opens)} to ${clock(s.closes)}`);
+  }
+  const lines = [];
+  let i = 0;
+  while (i < WEEK.length) {
+    const h = byDay.get(WEEK[i]);
+    if (!h) { i++; continue; }
+    let j = i;
+    while (j + 1 < WEEK.length && byDay.get(WEEK[j + 1]) === h) j++;
+    const days = j === i ? WEEK[i] : j === i + 1 ? `${WEEK[i]} and ${WEEK[j]}` : `${WEEK[i]} to ${WEEK[j]}`;
+    lines.push(`${days}, ${h}`);
+    i = j + 1;
+  }
+  return lines;
+}
+
+// facts come from src/data/restaurant.ts (the runner loads it): street, town
+// and the OPENING_HOURS specs. Nothing in the caption is written here by hand
+// except the plain connecting words.
 export function buildCaption(data, { max = CAPTION_MAX, facts = {} } = {}) {
   const items = (data && Array.isArray(data.specials) ? data.specials : []).map(formatItem).filter(Boolean);
-  const date = longDate(boardDate(data));
-  const head = date
-    ? `Here's what's on the specials board this week, starting ${date}.`
-    : "Here's what's on the specials board this week.";
-  const where = facts.street && facts.town ? `${facts.street}, ${facts.town}` : null;
-  const hours = facts.hours ? `Open ${facts.hours}` : null;
-  const info = [where, hours].filter(Boolean);
+  const date = wentUpDate(data);
+  const head = date ? `New specials board went up ${date}. Here's what's on it:` : "Here's what's on the specials board:";
+  const where = facts.street && facts.town ? `Find us at ${facts.street} in ${facts.town}.` : null;
+  const info = [...(where ? [where] : []), ...hoursLines(facts.hours)];
+  // Full https address: a bare domain is not guaranteed to become a link in a
+  // Facebook post, and a link that cannot be tapped is the worse failure.
   const tail = [
     ...(info.length ? [...info, ''] : []),
-    `Past boards are on our website: ${SPECIALS_URL}`,
+    `Earlier weeks are at ${SPECIALS_URL}`,
     '',
     HASHTAGS,
   ].join('\n');

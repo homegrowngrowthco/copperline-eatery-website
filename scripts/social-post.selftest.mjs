@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   buildCaption, isoWeek, plan, imageFor, cleanText, plainDesc, longDate, parseLsRemoteTags, tagName,
+  formatItem, wentUpDate, hoursLines,
   CAPTION_MAX, HASHTAGS, ALL_PLATFORMS,
 } from './lib/social-post.mjs';
 import { main, loadFacts } from './social-post.mjs';
@@ -36,7 +37,15 @@ const board = {
   ],
   board: { key: '2026-11-14-522feff0-3a55-4a0c-94b0-31e2f0388c7e.jpg', contentType: 'image/jpeg' },
 };
-const FACTS = { street: '409 Broadway', town: 'Chicopee', hours: 'Monday through Friday 6 a.m. to 2 p.m., Saturday 6 a.m. to 1:30 p.m., Sunday 7 a.m. to 1 p.m.' };
+const FACTS = {
+  street: '409 Broadway',
+  town: 'Chicopee',
+  hours: [
+    { dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '06:00', closes: '14:00' },
+    { dayOfWeek: 'Saturday', opens: '06:00', closes: '13:30' },
+    { dayOfWeek: 'Sunday', opens: '07:00', closes: '13:00' },
+  ],
+};
 const NOW = new Date('2026-11-14T15:00:00Z');
 const EN = String.fromCharCode(0x2013);
 const EM = String.fromCharCode(0x2014);
@@ -55,12 +64,12 @@ const fixtureFile = (data) => {
 // Caption builder
 await test('caption: date, every item, address and hours, link, hashtags last, no dashes', () => {
   const c = buildCaption(board, { facts: FACTS });
-  assert.match(c, /^Here's what's on the specials board this week, starting Saturday, November 14\.\n\n/);
+  assert.match(c, /^New specials board went up Saturday, November 14\. Here's what's on it:\n\n/);
   assert.ok(c.includes('• Roast Beef Hash with 2 eggs and toast, $12.25'));
   assert.ok(c.includes('• Pineapple French Toast, $9.50'));
   assert.ok(c.includes('• Pulled Pork Omelet\n'), 'a null price adds nothing');
-  assert.ok(c.includes('\n409 Broadway, Chicopee\nOpen Monday through Friday 6 a.m. to 2 p.m.'));
-  assert.ok(c.includes('Past boards are on our website: https://copperlineeatery.com/specials'));
+  assert.ok(c.includes('\n\nFind us at 409 Broadway in Chicopee.\nMonday to Friday, 6 a.m. to 2 p.m.\nSaturday, 6 a.m. to 1:30 p.m.\nSunday, 7 a.m. to 1 p.m.\n\n'));
+  assert.ok(c.includes('Earlier weeks are at https://copperlineeatery.com/specials'));
   assert.ok(c.endsWith(`\n\n${HASHTAGS}`), 'the hashtags are the last line');
   assert.equal(HASHTAGS, '#copperline #breakfast #chicopee #massachusetts #westernmass');
   assert.equal((c.match(/#/g) || []).length, 5, 'exactly five hashtags');
@@ -72,11 +81,26 @@ await test('caption without facts still reads cleanly (no empty lines of info)',
   assert.ok(!c.includes('undefined'));
   assert.ok(!c.includes('\n\n\n'));
 });
-await test('diner shorthand is spelled out', () => {
-  assert.equal(plainDesc('w/ 2 eggs + toast'), 'with 2 eggs and toast');
-  assert.equal(plainDesc('w/ 2 eggs n toast n home fries, w/ onions + peppers'), 'with 2 eggs and toast and home fries, with onions and peppers');
-  assert.equal(plainDesc('Onion rings'), 'Onion rings', 'a word with n inside is untouched');
+await test('diner shorthand is spelled out as one list with a single "and"', () => {
+  const item = (description, price = null) => formatItem({ name: 'X', description, price });
+  assert.equal(item('w/ 2 eggs + toast'), 'X with 2 eggs and toast');
+  assert.equal(item('w/ 2 eggs + home fries'), 'X with 2 eggs and home fries');
+  assert.equal(formatItem({ name: 'Italian Sausage', description: 'w/ 2 eggs n toast n home fries, w/ onions + peppers', price: '$13.50' }),
+    'Italian Sausage with onions and peppers, 2 eggs, toast and home fries, $13.50', 'topping first, then the sides');
+  assert.equal(item('w/ mac and cheese + 2 eggs'), 'X with mac and cheese and 2 eggs', 'a written "and" is never split');
+  assert.equal(item('w/ salsa, w/ sour cream'), 'X with salsa and sour cream', 'unclear groups keep the board order');
+  assert.equal(item('Onion rings'), 'X (onion rings)', 'not a "with" note: kept as written');
+  assert.equal(plainDesc('').text, '');
   assert.equal(longDate('2026-12-05'), 'Saturday, December 5');
+});
+await test('the date is the day the board went up, in Chicopee time', () => {
+  assert.equal(wentUpDate({ updatedAt: '2026-12-05T13:05:00.550Z' }), 'Saturday, December 5');
+  assert.equal(wentUpDate({ updatedAt: '2026-12-06T02:00:00.000Z' }), 'Saturday, December 5', '9 p.m. Saturday in Chicopee is Sunday in UTC');
+  assert.equal(wentUpDate({}), null);
+});
+await test('hours: same-hours days grouped, short clock times', () => {
+  assert.deepEqual(hoursLines(FACTS.hours), ['Monday to Friday, 6 a.m. to 2 p.m.', 'Saturday, 6 a.m. to 1:30 p.m.', 'Sunday, 7 a.m. to 1 p.m.']);
+  assert.deepEqual(hoursLines([{ dayOfWeek: ['Saturday', 'Sunday'], opens: '07:00', closes: '12:00' }]), ['Saturday and Sunday, 7 a.m. to noon']);
 });
 await test('em and en dashes from the vision extraction are cleaned', () => {
   assert.equal(cleanText(`Hash ${EM} with eggs`), 'Hash, with eggs');
@@ -96,7 +120,7 @@ await test('loadFacts reads address and hours from src/data/restaurant.ts', asyn
   const f = await loadFacts();
   assert.equal(f.street, '409 Broadway');
   assert.equal(f.town, 'Chicopee');
-  assert.match(f.hours, /^Monday through Friday 6 a\.m\./);
+  assert.deepEqual(hoursLines(f.hours), ['Monday to Friday, 6 a.m. to 2 p.m.', 'Saturday, 6 a.m. to 1:30 p.m.', 'Sunday, 7 a.m. to 1 p.m.']);
 });
 
 // Week key and image
