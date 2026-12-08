@@ -13,7 +13,7 @@
 import { writeFileSync } from 'node:fs';
 
 const login = process.env.DATAFORSEO_LOGIN, pw = process.env.DATAFORSEO_PASSWORD;
-if (!login || !pw) { console.error('DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD not in env (use --env-file=../../growth-engine/.env)'); process.exit(1); }
+if (!login || !pw) { console.error('DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD not in env (use --env-file=C:/Users/Ian/OneDrive/Documents/claude_projects/growth-engine/.env)'); process.exit(1); }
 const auth = 'Basic ' + Buffer.from(`${login}:${pw}`).toString('base64');
 const outArg = process.argv.find((a) => a.startsWith('--out='));
 const outPath = outArg ? outArg.slice(6) : `local-pack-${new Date().toISOString().slice(0, 10)}.json`;
