@@ -6,6 +6,12 @@ Merged from CLAUDE.md `## Session Log` + STATUS.md `### Session N` entries on 20
 
 ---
 
+### Op #1893 (continued) - 2026-12-08 - PR 53 merged and live
+**Shipped:** PR 53 merged (`8205c81`): review QR card restyled, 4 per Letter sheet, live at /print/review-qr.html. PR 51 (`f46dd88`, DoorDash compare sheet and local-pack script fixes, op #1889) is also merged and live at /print/doordash-menu-check.html. Printing and placing the cards stays with Dad (ops issue 361, rows 6 and 7).
+**Revert:** `git revert 8205c815770cf7941b97481f3badcd41e389c402` (through a pull request).
+
+---
+
 ### Op #1893 - 2026-12-08 - review QR card for the register
 **Shipped:** Ian's "7 A" on claude-projects-ops #361. Dev dependencies `qrcode` and `jsqr` (his go). `scripts/print-review-qr.mjs` writes `public/print/review-qr.png` (1200 px) for `GOOGLE_REVIEW_URL` in `src/data/restaurant.ts` (the link op #1889 added for the Facebook post; the op #1889 note above that the repo had no review link was out of date). `public/print/review-qr.html` (noindex, hand-written): four 3.5 by 4.8 inch cards per US Letter sheet with crop marks and a gutter, the site logo, brand red rule and green band, Oswald and Merriweather self-hosted in `public/print/fonts/` (OFL texts beside them; the CSP allows fonts from self only).
 **Verify:** the script reads the PNG back with jsqr and fails unless it decodes to exactly that link; `npm run build` copies the files to `dist/print/`; the sheet was screenshotted at print size and phone width from the deploy preview.
