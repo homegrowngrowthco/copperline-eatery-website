@@ -12,13 +12,13 @@ import {
   ALLOWED_IMAGE_TYPES,
   MAX_IMAGE_BYTES,
   PENDING_STORE,
+  PENDING_TTL_MS,
   type Special,
   type Credit,
 } from './lib/specials';
 
 const TEXT_MODEL = 'claude-haiku-4-5-20251001';
 const REPLY_TO_ADDRESS = 'specials-bot@parse.copperlineeatery.com';
-const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
 
 // Auto-publish trusted-sender photos that score at or above this confidence threshold.
 // Set AUTO_PUBLISH_THRESHOLD env var to override (0 = always manual, 100 = always manual).
@@ -465,6 +465,7 @@ async function handleConfirmationReply(batchId: string, inbound: PostmarkInbound
       board,
       credit: pending.credit ?? null,
       source: pending.reviewerMode ? 'customer' : 'staff',
+      submittedAt: pending.createdAt,
     });
     await store.delete(batchId);
     const count = pending.specials.length;

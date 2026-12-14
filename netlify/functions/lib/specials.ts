@@ -11,6 +11,13 @@ export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'ima
 export type AllowedImageType = (typeof ALLOWED_IMAGE_TYPES)[number];
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
+// How long a board waits for its YES before inbound-email purges it. Was 24
+// hours: on 2026-12-12 a board sent through the web form at 6 a.m. got no YES
+// that day, so any reply after Sunday morning would have found it purged and
+// the board would have been lost (op #1934). Seven days covers a Saturday board
+// through the next Saturday, the same window the Facebook poster uses.
+export const PENDING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 const CREDIT_NAME_MAX = 40;
 const CREDIT_FROM_MAX = 60;
 
@@ -201,6 +208,19 @@ export function formatCredit(credit: Credit | null | undefined): string | null {
   return credit.from ? `${credit.name} from ${credit.from}` : credit.name;
 }
 
+// Content type for a stored board photo: the metadata storeBoardPhoto() wrote,
+// else the key's extension (a photo stored by hand with `netlify blobs:set`
+// carries no metadata, op #1934), else octet-stream.
+export function boardContentType(key: string, metadataType: string | undefined): string {
+  if (metadataType) return metadataType;
+  const ext = (key.split('.').pop() || '').toLowerCase();
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'png') return 'image/png';
+  if (ext === 'webp') return 'image/webp';
+  if (ext === 'gif') return 'image/gif';
+  return 'application/octet-stream';
+}
+
 function boardImageExtension(contentType: string): string {
   switch (contentType) {
     case 'image/png':
@@ -266,6 +286,31 @@ export interface PublishOptions {
   board?: BoardPhoto;
   credit?: Credit | null;
   source?: 'customer' | 'staff';
+  // When the board photo was sent in (the pending batch's createdAt). A YES
+  // that comes days later still dates the board to the day it went up, so the
+  // page, the archive and the Facebook caption and ISO week agree with the
+  // board on the wall. Absent (staff auto-publish) = now.
+  submittedAt?: string;
+}
+
+// The updatedAt to stamp on a publish: the submit time when it is a valid
+// past time inside the pending window and not older than the board it
+// replaces; otherwise now. Never older than the current board, so a late YES
+// on an old batch can never put an earlier date on top of a newer board.
+export function publishedAt(
+  submittedAt: string | undefined,
+  previousUpdatedAt: string | undefined,
+  now: Date = new Date(),
+): string {
+  const nowIso = now.toISOString();
+  if (!submittedAt) return nowIso;
+  const t = new Date(submittedAt).getTime();
+  if (Number.isNaN(t)) return nowIso;
+  if (t > now.getTime()) return nowIso;
+  if (now.getTime() - t > PENDING_TTL_MS) return nowIso;
+  const prev = previousUpdatedAt ? new Date(previousUpdatedAt).getTime() : NaN;
+  if (!Number.isNaN(prev) && t <= prev) return nowIso;
+  return new Date(t).toISOString();
 }
 
 // Turns the outgoing (about-to-be-replaced) specials.json into a history
@@ -319,7 +364,10 @@ export async function commitSpecialsToRepo(opts: PublishOptions): Promise<void> 
     ? [archived, ...priorHistory.filter((h) => h.date !== archived.date)].slice(0, MAX_HISTORY)
     : priorHistory;
 
-  const payload: SpecialsFile = { updatedAt: new Date().toISOString(), specials: opts.specials };
+  const payload: SpecialsFile = {
+    updatedAt: publishedAt(opts.submittedAt, previous?.updatedAt),
+    specials: opts.specials,
+  };
   if (opts.board) payload.board = opts.board;
   if (opts.credit) payload.credit = opts.credit;
   if (opts.source) payload.source = opts.source;
