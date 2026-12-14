@@ -1,6 +1,6 @@
 import type { Config, Context } from '@netlify/functions';
 import { getStore } from '@netlify/blobs';
-import { SPECIALS_BOARD_STORE } from './lib/specials';
+import { SPECIALS_BOARD_STORE, boardContentType } from './lib/specials';
 
 // Serves a specials-board photo previously written by storeBoardPhoto() in
 // lib/specials.ts. Keys are dated + batch-scoped (never reused), so the
@@ -18,7 +18,7 @@ export default async (req: Request, _context: Context): Promise<Response> => {
   const result = await store.getWithMetadata(key, { type: 'arrayBuffer' });
   if (!result) return new Response('Not found', { status: 404 });
 
-  const contentType = (result.metadata?.contentType as string | undefined) || 'application/octet-stream';
+  const contentType = boardContentType(key, result.metadata?.contentType as string | undefined);
   return new Response(result.data, {
     status: 200,
     headers: {

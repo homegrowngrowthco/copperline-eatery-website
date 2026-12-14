@@ -208,6 +208,19 @@ export function formatCredit(credit: Credit | null | undefined): string | null {
   return credit.from ? `${credit.name} from ${credit.from}` : credit.name;
 }
 
+// Content type for a stored board photo: the metadata storeBoardPhoto() wrote,
+// else the key's extension (a photo stored by hand with `netlify blobs:set`
+// carries no metadata, op #1934), else octet-stream.
+export function boardContentType(key: string, metadataType: string | undefined): string {
+  if (metadataType) return metadataType;
+  const ext = (key.split('.').pop() || '').toLowerCase();
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'png') return 'image/png';
+  if (ext === 'webp') return 'image/webp';
+  if (ext === 'gif') return 'image/gif';
+  return 'application/octet-stream';
+}
+
 function boardImageExtension(contentType: string): string {
   switch (contentType) {
     case 'image/png':

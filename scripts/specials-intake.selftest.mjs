@@ -56,5 +56,11 @@ check('a bad submit time = now', lib.publishedAt('not a date', prevBoard, mon) =
 check('a submit time in the future = now', lib.publishedAt('2026-12-15T00:00:00Z', prevBoard, mon) === mon.toISOString());
 check('no previous board: the submit date is kept', lib.publishedAt(sat, undefined, mon) === sat);
 
+// Board photo content type: metadata first, then the key's extension.
+check('board type: stored metadata wins', lib.boardContentType('2026-12-12-x.jpg', 'image/png') === 'image/png');
+check('board type: a hand-stored .jpg with no metadata is image/jpeg', lib.boardContentType('2026-12-12-x.jpg', undefined) === 'image/jpeg');
+check('board type: .webp and .png by extension', lib.boardContentType('a.webp', undefined) === 'image/webp' && lib.boardContentType('a.PNG', undefined) === 'image/png');
+check('board type: unknown extension stays octet-stream', lib.boardContentType('a.bin', undefined) === 'application/octet-stream');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
