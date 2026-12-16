@@ -62,5 +62,27 @@ check('board type: a hand-stored .jpg with no metadata is image/jpeg', lib.board
 check('board type: .webp and .png by extension', lib.boardContentType('a.webp', undefined) === 'image/webp' && lib.boardContentType('a.PNG', undefined) === 'image/png');
 check('board type: unknown extension stays octet-stream', lib.boardContentType('a.bin', undefined) === 'application/octet-stream');
 
+// Board text never carries an em or en dash into specials.json (op #1952: the
+// build's dash scan would fail and the approved board would not publish).
+const EM = '—';
+const EN = '–';
+const DASHES = /[–—]|&(?:mdash|ndash);/i;
+const extracted = lib.parseExtractionResult(JSON.stringify({
+  confidence: 95,
+  specials: [
+    { name: `Soup ${EM} Clam Chowder`, description: `Cup or bowl${EN}served hot`, price: `$5${EN}$8` },
+    { name: 'Western Omelet', description: `3 eggs ${EM} peppers, onions, ham`, price: '$12.99' },
+    { name: `${EM}`, description: null, price: null },
+  ],
+}));
+check('dash cleanup: a price range becomes "to"', extracted.specials[0].price === '$5 to $8');
+check('dash cleanup: an aside in a name becomes a comma', extracted.specials[0].name === 'Soup, Clam Chowder');
+check('dash cleanup: an unspaced aside becomes a comma', extracted.specials[0].description === 'Cup or bowl, served hot');
+check('dash cleanup: an item with no dash keeps its words and price', extracted.specials[1].name === 'Western Omelet' && extracted.specials[1].price === '$12.99');
+check('dash cleanup: an item that was only a dash is dropped', extracted.specials.length === 2);
+check('dash cleanup: no dash survives anywhere in the extraction', !DASHES.test(JSON.stringify(extracted)));
+const corrected = lib.parseCorrectionResult(JSON.stringify({ specials: [{ name: `Hash 7&mdash;11am`, description: null, price: null }] }));
+check('dash cleanup: corrections are cleaned too (entity form, a time range)', corrected.specials[0].name === 'Hash 7 to 11am');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

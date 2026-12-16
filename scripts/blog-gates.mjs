@@ -27,6 +27,7 @@ import {
   DESCRIPTION_MIN_CHARS,
   DESCRIPTION_MAX_CHARS,
 } from './lib/content-rules.mjs';
+import { hasDash } from './lib/dashes.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BLOG_DIR = resolve(repoRoot, 'src/content/blog');
@@ -64,7 +65,9 @@ function checkPost(filePath, menuItems) {
     }
   }
 
-  if (/[–—]/.test(raw)) {
+  // The same rule as the whole-site build scan (scripts/lib/dashes.mjs,
+  // scripts/dash-scan.mjs): the characters and their HTML entities.
+  if (hasDash(raw)) {
     errors.push(`${fileLabel}: contains an em or en dash (house rule: commas/periods/parens only)`);
   }
 

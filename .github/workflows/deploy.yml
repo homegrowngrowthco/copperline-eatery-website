@@ -26,6 +26,12 @@ jobs:
         run: npm run qa:docs
         continue-on-error: true
 
+      # No em or en dash on any published page (op #1952, rule test E1 row 29).
+      # The selftest proves the scan catches a dash planted in a temp copy; the
+      # scan itself also runs as `prebuild`, so `npm run build` fails on a hit.
+      - name: Dash scan (selftest, then src and public)
+        run: npm run qa:dashes-selftest && npm run qa:dashes
+
       - name: Build Astro site
         run: npm run build
 
