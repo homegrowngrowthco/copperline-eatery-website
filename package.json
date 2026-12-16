@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
+    "prebuild": "node scripts/dash-scan.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
@@ -16,6 +17,8 @@
     "qa:functions": "node scripts/fn-check.mjs",
     "qa:intake": "node scripts/specials-intake.selftest.mjs",
     "qa:blog-gates": "node scripts/blog-gates.mjs",
+    "qa:dashes": "node scripts/dash-scan.mjs",
+    "qa:dashes-selftest": "node scripts/dash-scan.selftest.mjs",
     "qa:local-pack": "node scripts/local-pack-check.selftest.mjs",
     "generate:post": "node scripts/generate-post.mjs"
   },

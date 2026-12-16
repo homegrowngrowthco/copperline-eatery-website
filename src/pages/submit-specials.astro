@@ -465,7 +465,7 @@ import { SITE_URL } from '../data/restaurant';
       const isHeic = file.type === 'image/heic' || file.type === 'image/heif';
       showError(
         isHeic
-          ? 'iPhone HEIC photos can\'t be uploaded directly. Take a screenshot of the specials board instead — it works perfectly.'
+          ? 'iPhone HEIC photos can\'t be uploaded directly. Take a screenshot of the specials board instead. It works perfectly.'
           : 'Please select a JPEG, PNG, or WebP photo.'
       );
       photoInput.value = '';
@@ -474,7 +474,7 @@ import { SITE_URL } from '../data/restaurant';
 
     if (file.size > MAX_BYTES) {
       showError(
-        `That photo is ${(file.size / 1024 / 1024).toFixed(1)} MB — the max is 5 MB. ` +
+        `That photo is ${(file.size / 1024 / 1024).toFixed(1)} MB, and the max is 5 MB. ` +
         'Try taking a screenshot of the board, or use a lower camera quality setting.'
       );
       photoInput.value = '';

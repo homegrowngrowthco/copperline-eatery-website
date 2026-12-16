@@ -673,7 +673,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 
 /* ── Menu page (modern restaurant aesthetic) ────────────────── */
 
-/* Tab bar — subtle underline, no boxy buttons */
+/* Tab bar: subtle underline, no boxy buttons */
 .menu-tabs {
     display: flex;
     gap: 0;
@@ -754,7 +754,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
     column-gap: 22px;
 }
 
-/* Section card — break-inside:avoid so cards don't split across columns */
+/* Section card: break-inside:avoid so cards don't split across columns */
 .menu-section {
     background: var(--white);
     border-radius: 10px;
@@ -1179,7 +1179,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
     .signature-dishes { padding: 20px; }
 }
 
-/* Very narrow phones (iPhone SE 1st gen, small Androids) — give long menu item
+/* Very narrow phones (iPhone SE 1st gen, small Androids): give long menu item
    names more horizontal room so the dotted leader and price don't get cramped. */
 @media (max-width: 380px) {
     .container { padding: 0 14px; }
