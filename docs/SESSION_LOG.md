@@ -6,6 +6,13 @@ Merged from CLAUDE.md `## Session Log` + STATUS.md `### Session N` entries on 20
 
 ---
 
+### Op #1963 - 2026-12-21 - PR 56 merged and live (dash scan on every published page)
+**Shipped:** Ian's "merge all" on claude-projects-ops #467 section 0c. PR 56 squash-merged (`32077e3`, built in op #1952): `scripts/dash-scan.mjs` runs as `prebuild` and as its own deploy step and fails the build on an em or en dash anywhere under `src/` or `public/`; 9 hits fixed (4 visible strings, punctuation only, plus 5 comments); the specials intake (`netlify/functions/lib/specials.ts`) now cleans dashes out of board items before the reviewer sees them.
+**Verify:** deploy run 50878762739 completed with success. Read live after the deploy: the home page holds both new review strings ("perfect...not too much lemon", "Lots of locals here, that speaks volumes") and /submit-specials holds both new upload messages; both pages count 0 em dashes, 0 en dashes and 0 dash entities.
+**Revert:** `git revert 32077e347012edee0dab7f528e8039773d65423a` on master through a pull request (redeploys the previous copy and drops the scan).
+
+---
+
 ### Op #1893 (continued) - 2026-12-08 - PR 53 merged and live
 **Shipped:** PR 53 merged (`8205c81`): review QR card restyled, 4 per Letter sheet, live at /print/review-qr.html. PR 51 (`f46dd88`, DoorDash compare sheet and local-pack script fixes, op #1889) is also merged and live at /print/doordash-menu-check.html. Printing and placing the cards stays with Dad (ops issue 361, rows 6 and 7).
 **Revert:** `git revert 8205c815770cf7941b97481f3badcd41e389c402` (through a pull request).
