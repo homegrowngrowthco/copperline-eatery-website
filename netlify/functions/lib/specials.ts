@@ -110,6 +110,23 @@ export async function extractSpecialsFromImage(opts: {
   return parseExtractionResult(textBlock.text);
 }
 
+// Board text is published to src/data/specials.json, and the build's dash scan
+// (scripts/dash-scan.mjs, op #1952) fails on an em or en dash there, which would
+// leave a YES-approved board unpublished. So every extracted or corrected item
+// is cleaned here, before the reviewer sees it: a dash between two numbers
+// becomes " to " ("$9" dash "$12" = "$9 to $12"), any other dash a comma.
+const DASH = '(?:[\\u2013\\u2014]|&(?:mdash|ndash);|&#0*(?:8212|8211);|&#x0*(?:2014|2013);)';
+const RANGE_DASH_RE = new RegExp(`(\\d)\\s*${DASH}\\s*(?=\\$?\\d)`, 'gi');
+const OTHER_DASH_RE = new RegExp(`\\s*${DASH}\\s*`, 'gi');
+export function cleanDashes(s: string): string {
+  return s
+    .replace(RANGE_DASH_RE, '$1 to ')
+    .replace(OTHER_DASH_RE, ', ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[,\s]+|[,\s]+$/g, '')
+    .trim();
+}
+
 function parseSpecialsArray(raw: unknown): Special[] {
   if (!Array.isArray(raw)) throw new Error('Response missing "specials" array');
   return (raw as unknown[])
@@ -122,10 +139,11 @@ function parseSpecialsArray(raw: unknown): Special[] {
       );
     })
     .map((s) => ({
-      name: String(s.name).trim(),
-      description: s.description ? String(s.description).trim() : null,
-      price: s.price ? String(s.price).trim() : null,
-    }));
+      name: cleanDashes(String(s.name)),
+      description: s.description ? cleanDashes(String(s.description)) || null : null,
+      price: s.price ? cleanDashes(String(s.price)) || null : null,
+    }))
+    .filter((s) => !!s.name);
 }
 
 export function parseExtractionResult(text: string): ExtractionResult {

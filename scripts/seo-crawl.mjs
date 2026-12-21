@@ -1,6 +1,9 @@
 // Live on-page SEO crawl: fetches the prod sitemap, then every URL in it, and
 // lints title/description lengths, canonicals, H1 count, duplicates, and
-// em/en dashes. Zero deps; run with: node scripts/seo-crawl.mjs [host]
+// em/en dashes (the shared rule in lib/dashes.mjs, the same one the build's
+// dash scan uses). Zero deps; run with: node scripts/seo-crawl.mjs [host]
+import { dashRegex } from './lib/dashes.mjs';
+
 const HOST = (process.argv[2] || 'https://copperlineeatery.com').replace(/\/$/, '');
 const UA = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) seo-crawl' };
 
@@ -20,7 +23,7 @@ for (const url of urls) {
   const desc = pick(html, /<meta\s+name="description"\s+content="([^"]*)"/i);
   const canonical = pick(html, /<link\s+rel="canonical"\s+href="([^"]*)"/i);
   const h1Count = (html.match(/<h1[\b\s>]/gi) || []).length;
-  const dashes = (html.replace(/<script[\s\S]*?<\/script>/gi, '').match(/[–—]/g) || []).length;
+  const dashes = (html.replace(/<script[\s\S]*?<\/script>/gi, '').match(dashRegex()) || []).length;
   const path = url.replace(HOST, '') || '/';
   titles.set(title, (titles.get(title) || 0) + 1);
   descs.set(desc, (descs.get(desc) || 0) + 1);
