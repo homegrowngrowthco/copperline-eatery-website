@@ -70,6 +70,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 }
 @media print { .action-bar { display: none !important; } body.has-action-bar { padding-bottom: 0; } }
 
+.nav-drawer-foot, .nav-backdrop { display: none; }
 .mobile-menu-toggle { display: none; flex-direction: column; gap: 4px; padding: 8px; }
 .mobile-menu-toggle span { width: 24px; height: 3px; background: var(--green-dark); border-radius: 2px; transition: all 0.3s; }
 
@@ -425,10 +426,20 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 @media (max-width: 968px) {
     .header-container { flex-wrap: wrap; }
     .main-nav { order: 3; width: 100%; max-height: 0; overflow: hidden; transition: max-height 0.3s; }
-    .main-nav.active { max-height: 400px; }
+    .main-nav.active { max-height: 680px; }
     .nav-links { flex-direction: column; gap: 0; padding: 15px 0; }
-    .nav-link { display: block; padding: 12px 15px; border-bottom: 1px solid #eee; }
+    .nav-link { display: block; padding: 12px 15px; border-bottom: 1px solid #e6e2d3; }
     .mobile-menu-toggle { display: flex; }
+    /* Drawer (op #1989): current page marked with a red left bar, Call and
+       Directions plus the hours at its foot, the page behind dimmed. */
+    .nav-link.active { color: var(--red); border-bottom-color: #e6e2d3; box-shadow: inset 4px 0 0 var(--red); background: #fbf9f1; }
+    .nav-drawer-foot { display: block; padding: 16px 20px 18px; background: var(--cream); border-top: 1px solid #e3dfcc; }
+    .nav-drawer-actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+    .nav-drawer-actions .btn { padding: 10px 8px; font-size: 0.85rem; }
+    .nav-drawer-hours span { white-space: nowrap; }
+    .nav-drawer-hours { margin: 12px 0 0; font-size: 0.82rem; line-height: 1.5; color: var(--gray); text-align: center; }
+    .nav-backdrop { display: block; position: fixed; inset: 0; z-index: 950; background: rgba(26, 26, 26, 0.45); }
+    .nav-backdrop[hidden] { display: none; }
     
     .hero-title { font-size: 1.7rem; }
     .home-grid { grid-template-columns: 1fr; gap: 30px; }
@@ -524,10 +535,10 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
         text-align: left;
         padding: 14px 20px;
         width: 100%;
-        border-bottom: 1px solid #eee;
+        border-bottom: 1px solid #e6e2d3;
     }
     
-    .nav-link:last-child {
+    .nav-links li:last-child .nav-link {
         border-bottom: none;
     }
     
@@ -1321,7 +1332,11 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .quote-form { background: var(--white); border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-left: 4px solid var(--green); padding: 30px; scroll-margin-top: 90px; }
 .quote-form fieldset { border: 0; padding: 0; margin: 0; }
 .quote-legend { display: block; width: 100%; text-align: center; font-family: var(--font-display); font-size: 1.4rem; color: var(--green-dark); margin-bottom: 8px; }
-.quote-legend:focus { outline: 2px solid var(--green); outline-offset: 4px; }
+/* Each step's heading takes focus when the step opens (main.ts showStep), so
+   screen readers land on it. A tap should not draw a box round it, so the
+   ring shows only for keyboard focus (op #1989). */
+.quote-legend:focus { outline: none; }
+.quote-legend:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
 .quote-help { text-align: center; max-width: 640px; margin: 0 auto 18px; color: var(--gray); font-size: 0.95rem; }
 .quote-noscript { background: var(--cream); border-left: 3px solid var(--tan); padding: 12px 16px; margin-bottom: 20px; font-size: 0.95rem; }
 .quote-noscript a { text-decoration: underline; }
@@ -1610,8 +1625,20 @@ body.quote-bar-on { padding-bottom: 72px; }
 @media (max-width: 640px) {
     .form-row { grid-template-columns: 1fr; gap: 0; }
     .quote-form { padding: 22px 16px; }
-    .quote-progress li { flex: 1 1 40%; font-size: 0.72rem; }
-    .quote-progress li span { width: 22px; height: 22px; font-size: 0.78rem; }
+    /* Phones (op #1989): one line, "Step N of 5: name", over a thin bar that
+       fills as they go, in place of the five-item rail that wrapped to three
+       rows. The full rail stays above 640px. */
+    .quote-form.js-on .quote-progress { display: block; position: relative; margin-bottom: 22px; padding-bottom: 10px; border-bottom: 3px solid #e5e5e5; }
+    .quote-progress li { display: none; }
+    .quote-progress li.active { display: flex; gap: 6px; border: 0; padding: 0; font-size: 0.92rem; color: var(--green-dark); }
+    .quote-progress li.active span { display: block; width: auto; height: auto; border-radius: 0; background: none; color: var(--gray); font-size: 0.92rem; }
+    .quote-progress li.active span::before { content: "Step "; }
+    .quote-progress li.active span::after { content: " of 5:"; }
+    .quote-progress::after { content: ""; position: absolute; left: 0; bottom: -3px; height: 3px; width: 20%; background: var(--green); transition: width 0.3s; }
+    .quote-progress:has(li[data-step="2"].active)::after { width: 40%; }
+    .quote-progress:has(li[data-step="3"].active)::after { width: 60%; }
+    .quote-progress:has(li[data-step="4"].active)::after { width: 80%; }
+    .quote-progress:has(li[data-step="5"].active)::after { width: 100%; }
     .pkg-grid { grid-template-columns: 1fr; }
     .pkg-panel { padding: 16px 14px; margin-left: -4px; margin-right: -4px; }
     .dish-grid { grid-template-columns: 1fr; }
