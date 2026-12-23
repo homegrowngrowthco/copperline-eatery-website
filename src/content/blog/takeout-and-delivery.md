@@ -14,7 +14,8 @@ A few things that might help:
 
 - **Takeout is by phone.** Online ordering is through DoorDash, for delivery. For takeout, just give us a call.
 - **Breakfast is served all day.** You can call in a Hash Breakfast or Eggs Benedict right up until closing.
-- **The kids can come along, in a manner of speaking.** The Kids' Breakfast ($7.50) is for children under 12 and comes with milk or juice. It's available any hour we're open, for takeout and on DoorDash.
+- **There's a breakfast for the kids.** The Kids' Breakfast is for children under 12 and comes with milk or juice. It's $7.50 for takeout, and you can order it any hour we're open.
+- **DoorDash has the full menu.** The specials board isn't on DoorDash, so call us if you want one of the day's specials to go.
 - **Gift cards work for takeout too.** They can't be used on DoorDash orders.
 
 Thanks for letting us feed you on the days you can't sit down with us. We'll have it ready for you.
