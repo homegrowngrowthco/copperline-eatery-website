@@ -21,9 +21,9 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DAY, mondaysOf, startsInLeadWindow } from './lib/event-lead.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DAY = 86400000;
 const iso = (d) => d.toISOString().slice(0, 10);
 
 const args = Object.fromEntries(
@@ -33,14 +33,9 @@ const args = Object.fromEntries(
   }),
 );
 
-export function mondaysOf(month) {
-  const [y, m] = month.split('-').map(Number);
-  const out = [];
-  for (let d = new Date(Date.UTC(y, m - 1, 1)); d.getUTCMonth() === m - 1; d = new Date(d.getTime() + DAY)) {
-    if (d.getUTCDay() === 1) out.push(d);
-  }
-  return out;
-}
+// op #1986 (Ian, 2026-12-23: "at least 4 weeks"): an event post goes live at
+// least LEAD_DAYS before its event STARTS; the rule lives in lib/event-lead.mjs.
+export { mondaysOf };
 
 const DAYTIME = new Set(['morning', 'daytime', 'all-day', 'multi-day']);
 
@@ -50,23 +45,18 @@ export function plan({ month, events, questions, exclude = new Set(), postExists
   const items = [];
 
   const pickEvent = (monday) => {
-    const from = monday.getTime();
-    const to = from + 13 * DAY;
     const candidates = events
       .filter((e) => !usedEvents.has(e.id) && !exclude.has(e.id) && !postExists(e.id))
-      .filter((e) => {
-        const s = new Date(`${e.startDate}T00:00:00Z`).getTime();
-        const end = new Date(`${e.endDate || e.startDate}T00:00:00Z`).getTime();
-        return end >= from && s <= to;
-      })
+      .filter((e) => startsInLeadWindow(e.startDate, monday))
       .sort((a, b) => (DAYTIME.has(b.timeOfDay) ? 1 : 0) - (DAYTIME.has(a.timeOfDay) ? 1 : 0) || a.startDate.localeCompare(b.startDate));
     const main = candidates[0];
     if (!main) return null;
     usedEvents.add(main.id);
-    // Up to two more events in the same week, for a short "also this week" line.
+    // Up to two more events starting the same week as the main one, for a short "also that week" line.
+    const mainStart = new Date(`${main.startDate}T00:00:00Z`).getTime();
     const also = candidates
       .slice(1)
-      .filter((e) => new Date(`${e.startDate}T00:00:00Z`).getTime() <= from + 7 * DAY)
+      .filter((e) => Math.abs(new Date(`${e.startDate}T00:00:00Z`).getTime() - mainStart) <= 6 * DAY)
       .slice(0, 2);
     for (const e of also) usedEvents.add(e.id);
     return { kind: 'local-event', id: main.id, event: main, alsoEvents: also };
@@ -98,10 +88,14 @@ export function plan({ month, events, questions, exclude = new Set(), postExists
 }
 
 function selfTest() {
+  // December 2026 Mondays: 12-07, 12-14, 12-21, 12-28. Week 1 (12-07) may pick an event starting 2027-01-04 to 2027-01-17.
   const events = [
     { id: 'parade-2026-12-05', startDate: '2026-12-05', endDate: '2026-12-05', timeOfDay: 'morning' },
     { id: 'lights-2026-11-25', startDate: '2026-11-25', endDate: '2027-01-03', timeOfDay: 'evening' },
     { id: 'race-2026-12-12', startDate: '2026-12-12', endDate: '2026-12-12', timeOfDay: 'morning' },
+    { id: 'lectures-2027-01-07', startDate: '2027-01-07', endDate: '2027-03-25', timeOfDay: 'daytime' },
+    { id: 'market-2027-01-02', startDate: '2027-01-02', endDate: '2027-01-02', timeOfDay: 'morning' },
+    { id: 'concert-2027-01-09', startDate: '2027-01-09', endDate: '2027-01-09', timeOfDay: 'evening' },
   ];
   const questions = [{ id: 'q1' }, { id: 'q2' }, { id: 'q3' }];
   const p = plan({ month: '2026-12', events, questions, specialsExtra: true });
@@ -110,7 +104,10 @@ function selfTest() {
     [p[0].pubDate === '2026-12-07', 'first slot is Monday 2026-12-07'],
     [p.every((x) => x.kind === 'specials-extra' || x.slot !== 'extra'), 'specials post only as the extra'],
     [p.find((x) => x.slot === 'extra')?.pubDate === '2026-12-10', 'extra lands on Thursday'],
-    [p[0].kind === 'local-event' && p[0].id === 'race-2026-12-12', 'week 1 picks the daytime event in the next 2 weeks (12-05 is before the slot)'],
+    [p[0].kind === 'local-event' && p[0].id === 'lectures-2027-01-07', 'week 1 picks the daytime event starting 4 to 6 weeks out (the 12-12 race and 01-02 market are too soon)'],
+    [p[0].alsoEvents.map((e) => e.id).join() === 'concert-2027-01-09', 'the also line holds an event starting the same week'],
+    [!p.some((x) => ['race-2026-12-12', 'parade-2026-12-05', 'lights-2026-11-25'].includes(x.id)), 'events under 4 weeks out or already started are never picked'],
+    [p[2].kind === 'customer-question', 'week 3 falls back to a question when no event starts 4 to 6 weeks out'],
     [p[1].kind === 'customer-question' && p[1].id === 'q1', 'week 2 is a question'],
     [new Set(p.map((x) => x.id)).size === p.length, 'no topic used twice'],
     [plan({ month: '2026-12', events, questions, exclude: new Set(['q1']) })[1].id === 'q2', 'excluded ids are skipped'],

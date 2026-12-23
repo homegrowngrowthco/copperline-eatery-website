@@ -32,6 +32,10 @@ jobs:
       - name: Dash scan (selftest, then src and public)
         run: npm run qa:dashes-selftest && npm run qa:dashes
 
+      # Blog engine rules (op #1986): 4-week event lead, event-aware hours check, the planner's fixtures.
+      - name: Blog engine selftests
+        run: npm run qa:blog-engine && node scripts/plan-month.mjs --self-test
+
       - name: Build Astro site
         run: npm run build
 

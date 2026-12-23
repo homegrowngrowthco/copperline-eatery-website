@@ -17,6 +17,7 @@
     "qa:functions": "node scripts/fn-check.mjs",
     "qa:intake": "node scripts/specials-intake.selftest.mjs",
     "qa:blog-gates": "node scripts/blog-gates.mjs",
+    "qa:blog-engine": "node scripts/blog-engine.selftest.mjs",
     "qa:dashes": "node scripts/dash-scan.mjs",
     "qa:dashes-selftest": "node scripts/dash-scan.selftest.mjs",
     "qa:local-pack": "node scripts/local-pack-check.selftest.mjs",
