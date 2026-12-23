@@ -2,24 +2,6 @@
 (function () {
   "use strict";
 
-  /* Mark today's row in every hours list (restaurant time, not the visitor's). */
-  try {
-    var dayName = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "America/New_York" }).format(new Date());
-    var dayNum = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[dayName];
-    document.querySelectorAll(".hours [data-days]").forEach(function (row) {
-      if (row.getAttribute("data-days").split(",").indexOf(String(dayNum)) > -1) {
-        row.setAttribute("data-today", "");
-        var dt = row.querySelector("dt");
-        if (dt) {
-          var note = document.createElement("span");
-          note.className = "vh";
-          note.textContent = " (today)";
-          dt.appendChild(note);
-        }
-      }
-    });
-  } catch (e) { /* hours stay as a plain list */ }
-
   /* Panels built on <details>: close on Escape, on a link tap, on a tap outside. */
   var panels = Array.prototype.slice.call(document.querySelectorAll("details[data-panel]"));
   panels.forEach(function (d) {

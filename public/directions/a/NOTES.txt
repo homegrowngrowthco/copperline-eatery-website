@@ -1,8 +1,8 @@
-Direction A: photo-led neighbourhood spot (op #1992, 2026-12-23, after the fix round and the polish pass)
+Direction A: photo-led neighbourhood spot (op #1992, 2026-12-23, after the fix round, the polish pass and the last pass)
 
 FILES
-index.html, menu.html, styles.css, main.js (59 lines: today's row in the hours lists, close the phone
-navigation on Escape, show where you are in the menu jump list), fonts/ (1 woff2 file and its licence),
+index.html, menu.html, styles.css, main.js (43 lines: close the phone navigation on Escape, show where
+you are in the menu jump list), fonts/ (1 woff2 file and its licence),
 NOTES.txt. Both pages work with scripts off (the phone navigation is a details element).
 Generator (kept): C:\Users\Ian\AppData\Local\Temp\claude\s\088202260929\scratchpad\dir-a\gen.cjs
 Check and screenshot script: C:\Users\Ian\AppData\Local\Temp\claude\s\088202260929\scratchpad\dir-a\shoot.cjs
@@ -10,7 +10,7 @@ Check and screenshot script: C:\Users\Ian\AppData\Local\Temp\claude\s\0882022609
 THE IDEA
 The first screen is one plate (pancakes and bacon), the h1, the three lines of opening hours set large, and
 one red button to the menu. After that the photos do the work: three dishes with real prices, the chalkboard
-beside its typed list, two small photos of a booth and the coffee with one paragraph of plain facts, a ruled
+beside its typed list, two small photos (a booth, an omelet plate) with one paragraph of plain facts, a ruled
 list for the four ways to get the food, two quotations, and a visit block with the counter and grill.
 
 FONT (one family, SIL OFL, self-hosted, latin subset)
@@ -42,12 +42,12 @@ navigation panel and Build a catering quote in the catering part of the menu.
 
 PHOTOS IN USE
 Home: pancakes-bacon (hero), hash-and-eggs, eggs-benedict-tall, french-toast, specials-board, booth (cropped
-below the window), coffee, counter (visit block). No photo repeats on the page.
+below the window), omelette-bacon-plate, counter (visit block). No photo repeats on the page.
 Menu: omelette-bacon-plate (top of the page from 700 px; on phones the same photo sits under the first
 section instead, so the file is in the HTML twice and one copy is hidden at any width), eggs-benedict-tall,
-french-toast, omelette-hashbrowns, club-sandwich, coffee, table-spread, counter (visit block).
-Not used any more: breakfast-plate (newspaper), eggs-benedict (knife across the plate), hot-sauce-shelf,
-counter-coffee, eggs-benedict-wide.
+french-toast, omelette-hashbrowns, club-sandwich, table-spread, hash-and-eggs, counter (visit block).
+Not used any more: breakfast-plate (newspaper), eggs-benedict (knife across the plate), coffee (a diner's
+arm), hot-sauce-shelf, counter-coffee, eggs-benedict-wide.
 
 WHAT THE FIX ROUND CHANGED
 One family (the serif heading face and its licence are deleted); white page and ink underlines; hero swapped
@@ -74,7 +74,22 @@ WHAT THE POLISH PASS CHANGED
 Also fixed on the way: at 1024 the h1 fell to five lines and "6 am to 1:30 pm" ran 12 px past its rule
 (the text column is 16 px wider now); at 768 the facts sit in two columns under the photo pair.
 
-FINAL COUNTS (round 7, from shoot.cjs, log in scratch shots\r7-run.log)
+WHAT THE LAST PASS CHANGED
+1. Dishes row: the cards in a row are one height and each "Find it on the menu" sits at the foot of its card,
+   so the three links are on one line.
+2. The link under the specials list reads "Past specials boards".
+3. The coffee photo is gone from both pages. Beside "Family owned since 1993" the pair is the booth and the
+   omelet plate; the second menu strip is club sandwich, table spread, hash and eggs.
+4. Hours: all three rows are the same ink and weight everywhere. Today is not marked at all, with or without
+   scripts (the script that marked it is deleted).
+5. Menu lists are set in 14 px, so the house favorite square sits on the text column's left edge.
+6. The sandwich table is two tables: stacked they read as one list, and from 1280 px they sit side by side
+   like the other lists.
+7. Lamps: the counter photo in the visit block is cropped to its left 876 px, which leaves out the big lamp
+   that the photo's own right edge cuts (the two small lamps over the grill are whole). The board photo is
+   cropped at its own frame, so the lamp cord and the window lettering to its right are out.
+
+FINAL COUNTS (round 8, from shoot.cjs, log in scratch shots\r8-run.log)
 Home 390:  first-screen button-like controls 1 (See the menu); font sizes 6; centred p 0; uppercase 0;
            upscaled images 0; overflow 0; screens with two primaries or two controls to one place 0;
            tap targets under 44 px 0.
@@ -93,8 +108,8 @@ KNOWN WEAK POINTS (honest list)
 1. The hero is a tight crop of a phone photo. It holds up at 1440 but it is one plate, close.
 2. The Benedict photo has a strip of a printed paper placemat at its left edge and a fork at the top. It is a
    376 px file, so its column is narrow on desktop (229 px at 1024) and its text runs to six lines there.
-3. The booth and coffee photos are 376 px files, so the pair beside "Family owned since 1993" is small on wide
-   screens (363 px each at 1440, 258 px at 1024). The coffee photo shows a sleeve in one corner.
+3. The booth photo is a 376 px file, so the pair beside "Family owned since 1993" is small on wide screens
+   (363 px each at 1440, 258 px at 1024).
 4. On desktop the header link Menu and the red button both go to the menu on the first screen. The phone first
    screen has no such pair (the phone rule is met).
 5. Dish prices on Home are 17 px beside 21 to 28 px heavy names. That is the cost of one price style.

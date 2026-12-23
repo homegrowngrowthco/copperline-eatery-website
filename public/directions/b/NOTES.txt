@@ -61,21 +61,22 @@ BUTTONS
   Secondary (outlined): only "Build a catering quote" in the Catering part of the menu.
   One width rule: under 700 px a button is the full width of the column, from 700 px it is the width of its words.
   Everything else is an underlined text link. No sticky bottom bar, no floating button. The header is not fixed.
-  The menu page has one sticky strip (Breakfast, Lunch, Catering, Sections) that is 46 px tall.
+  The menu page has one sticky strip (Breakfast, Lunch, Catering menu, All sections) that is 46 px tall.
 
 PHOTOGRAPHS
-  Home: French toast on the first screen (350 by 188 px on a phone, the full column), eggs Benedict and the hash
-    plate as a pair under the favorites, the chalkboard cropped to the board (no stand, floor or flyer, every
-    word whole), the hash plate cropped tight beside the reviews, the counter beside the hours.
+  Home: French toast on the first screen (350 by 180 px on a phone, the full column), eggs Benedict and the hash
+    plate as a pair under the favorites, the chalkboard squared up and cropped along its frame (no stand, floor
+    or flyer, every word whole), eggs Benedict beside the eggs Benedict review, the counter beside the hours
+    (cropped left of the hanging lamp).
   Menu: three, each inside the section of its dish (Eggs Benedict, Breakfast Specials, Club Sandwiches).
-  Eggs Benedict: eggs-benedict-tall.webp on Home (cropped below the fork, never wider than its 376 px) and
-    eggs-benedict-wide.webp on the Menu (a 2 to 1 band, the left edge cropped). The photograph with the knife
-    is no longer used.
+  Eggs Benedict: eggs-benedict-tall.webp in the Home favorites (cropped below the fork, never wider than its
+    376 px) and eggs-benedict-wide.webp beside the review and on the Menu (a 2 to 1 band, the left edge
+    cropped). The photograph with the knife is no longer used.
   The first image of each page (the logo) is eager with fetchpriority high; every other image is lazy.
 
 FINAL COUNTS (shoot.cjs, last run)
   home 390:  first-screen controls 1 (See the full menu), font sizes 6, centred p 0, uppercase 0, upscaled 0, overflow 0;
-             on the first screen: hours, address and takeout number, the photograph 350 by 188, the button,
+             on the first screen: hours, address and takeout number, the photograph 350 by 180, the button,
              two priced favorites (the first with its description)
   home 1440: first-screen controls 1 (See the full menu), font sizes 6, centred p 0, uppercase 5 (nav), upscaled 0, overflow 0
   menu 390:  first-screen controls 1 (Call for takeout), font sizes 6, centred p 0, uppercase 29 (strip, 25 section headings), upscaled 0, overflow 0
@@ -111,6 +112,19 @@ WHAT CHANGED IN THE POLISH PASS (after the second critic's read)
   6. Chalkboard crop loosened: every word is whole, a little gold frame shows.
   7. Home first phone screen has a second ruled row, "Takeout (413) 594-8332", a plain tel link.  [pii-scan: allow, the restaurant's public business number (PHONE_DISPLAY in src/data/restaurant.ts)]
 
+WHAT CHANGED IN THE LAST PASS (after the third critic's read)
+  1. Wrapped names: the lines of a name are balanced and its last two words are joined, so the dotted line never
+     carries one word alone (checked on every wrapped name at 390, 768, 1024 and 1440: 0 cases).
+  2. Home phone first screen: 24 px of air between the photograph and the red button (photograph now 350 by 180).
+  3. The MassLive sentence is on Home once, under the headline. The line by the reviews is the WWLP one only.
+  4. Beside the eggs Benedict review there is now an eggs Benedict photograph (eggs-benedict-wide.webp as a 2 to 1
+     band, never taller than its 250 px). breakfast-plate.webp is no longer used.
+  5. Menu strip: "Breakfast, Lunch, Catering menu" and "All sections" (on a phone the word "menu" is dropped to
+     fit; the site navigation is folded away there).
+  6. Counter photograph cropped left of the hanging lamp and the wall ornament. Chalkboard squared up with a CSS
+     perspective tilt and cropped along its gold frame on all four sides (a browser without container units
+     shows the same window untilted).
+
 EDITORIAL DECISIONS TO CONFIRM
   Sandwiches are set as one table with two price columns (Sandwich, Grinder), as the section note describes.
     All 29 items and prices are there; 11 rows carry both prices.
@@ -131,8 +145,9 @@ KNOWN WEAK POINTS
      repeating its heading, as a printed menu does.
   4. The menu page is long on a phone (about 15 screens). The sticky strip and its Sections index are the way round.
   5. Catering lists keep the capital letters of the data and read heavier than the rest.
-  6. The photographs are phone pictures with mixed light. The chalkboard was shot at an angle, so its crop keeps a
-     thin edge of the gold frame and the red ribbon on the left.
+  6. The photographs are phone pictures with mixed light. The chalkboard was shot at an angle and is squared up in
+     CSS; the red ribbon still overlaps its left edge, and the real build should ship a corrected image file.
+  6b. On a phone the menu strip has 15 px between "Catering" and "All sections", 10 px between the other words.
   7. Leaders start at the same distance from every name, so they end within one dot (about 6 px) of each other,
      not on one exact line. The prices themselves are in a fixed column.
   8. Between 900 and 1200 px wide the headline (about 40 px) and the section headings (34 px) are close in size.

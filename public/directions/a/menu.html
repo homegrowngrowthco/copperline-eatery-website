@@ -33,9 +33,9 @@
           <div>
             <p class="hours-label">Hours</p>
             <dl class="hours">
-        <div class="hours-row" data-days="1 2 3 4 5"><dt>Monday to Friday</dt><dd>6 am to 2 pm</dd></div>
-        <div class="hours-row" data-days="6"><dt>Saturday</dt><dd>6 am to 1:30 pm</dd></div>
-        <div class="hours-row" data-days="0"><dt>Sunday</dt><dd>7 am to 1 pm</dd></div>
+        <div class="hours-row"><dt>Monday to Friday</dt><dd>6 am to 2 pm</dd></div>
+        <div class="hours-row"><dt>Saturday</dt><dd>6 am to 1:30 pm</dd></div>
+        <div class="hours-row"><dt>Sunday</dt><dd>7 am to 1 pm</dd></div>
       </dl>
           </div>
           <a class="btn btn-secondary" href="tel:+14135948332">Call (413) 594-8332</a><!-- pii-scan: allow, the restaurant's public business number (PHONE_DISPLAY in src/data/restaurant.ts) -->
@@ -268,6 +268,7 @@
       <section class="msec" id="sandwiches-cold" aria-labelledby="h-sandwiches-cold">
         <h3 id="h-sandwiches-cold">Sandwiches</h3>
         <p class="msec-note">Served with French fries and pickles. Sandwich price first, grinder price second when listed.</p>
+        <div class="duo-pair">
         <table class="duo">
           <thead><tr><th scope="col"><span class="vh">Filling</span></th><th scope="col" class="num">Sandwich</th><th scope="col" class="num">Grinder</th></tr></thead>
           <tbody>
@@ -280,6 +281,11 @@
           <tr><th scope="row">Tuna</th><td class="num"><span class="vh">Sandwich </span>$10.95</td><td class="num"><span class="vh">Grinder </span>$12.50</td></tr>
           <tr><th scope="row">Chicken Salad</th><td class="num"><span class="vh">Sandwich </span>$10.95</td><td class="num"><span class="vh">Grinder </span>$12.50</td></tr>
           <tr><th scope="row">Turkey</th><td class="num"><span class="vh">Sandwich </span>$10.95</td><td class="num"><span class="vh">Grinder </span>$12.95</td></tr>
+          </tbody>
+        </table>
+        <table class="duo">
+          <thead><tr><th scope="col"><span class="vh">Filling</span></th><th scope="col" class="num">Sandwich</th><th scope="col" class="num">Grinder</th></tr></thead>
+          <tbody>
           <tr><th scope="row">Ham</th><td class="num"><span class="vh">Sandwich </span>$10.50</td><td class="num"><span class="vh">Grinder </span>$12.50</td></tr>
           <tr><th scope="row"><span class="fav" aria-hidden="true"></span><span class="vh">House favorite: </span>Corned Beef<span class="item-desc">House-made corned beef</span></th><td class="num"><span class="vh">Sandwich </span>$12.00</td><td class="num"><span class="vh">Grinder </span>$15.00</td></tr>
           <tr><th scope="row">Roast Beef</th><td class="num"><span class="vh">Sandwich </span>$11.25</td><td class="num"><span class="vh">Grinder </span>$14.50</td></tr>
@@ -291,6 +297,7 @@
           <tr><th scope="row">Chicken Filet</th><td class="num"><span class="vh">No sandwich</span></td><td class="num"><span class="vh">Grinder </span>$12.95</td></tr>
           </tbody>
         </table>
+        </div>
       </section>
       <section class="msec" id="specialty-sandwiches" aria-labelledby="h-specialty-sandwiches">
         <h3 id="h-specialty-sandwiches">Specialty sandwiches</h3>
@@ -322,7 +329,7 @@
           <li class="item"><div class="item-row"><span class="item-name">Grilled Chicken Club (Italian or Teriyaki)</span><span class="item-price">$12.95</span></div><p class="item-desc">Grilled chicken club with a choice of Italian or teriyaki marinade</p></li>
         </ul>
       </section>
-      <div class="strip strip-3"><img class="crop-club-sandwich" src="../img/club-sandwich.webp" width="528" height="394" alt="A club sandwich with French fries and pickles" loading="lazy" decoding="async"><img class="crop-coffee" src="../img/coffee.webp" width="380" height="502" alt="Two mugs of coffee and a creamer on a table" loading="lazy" decoding="async"><img class="crop-table-spread" src="../img/table-spread.webp" width="376" height="448" alt="A table set with French toast, pancakes, scrambled eggs, ham, homefries and toast" loading="lazy" decoding="async"></div>
+      <div class="strip strip-3"><img class="crop-club-sandwich" src="../img/club-sandwich.webp" width="528" height="394" alt="A club sandwich with French fries and pickles" loading="lazy" decoding="async"><img class="crop-table-spread" src="../img/table-spread.webp" width="376" height="448" alt="A table set with French toast, pancakes, scrambled eggs, ham, homefries and toast" loading="lazy" decoding="async"><img class="crop-hash-and-eggs" src="../img/hash-and-eggs.webp" width="674" height="484" alt="Homemade corned beef hash under two eggs, with toast and a mug of coffee" loading="lazy" decoding="async"></div>
       <section class="msec" id="wraps" aria-labelledby="h-wraps">
         <h3 id="h-wraps">Wraps</h3>
         <p class="msec-note">Served with French fries and pickles.</p>
@@ -472,9 +479,9 @@
     <div class="visit-text">
       <h2 id="visit-h">Find us on Broadway</h2>
       <dl class="hours">
-        <div class="hours-row" data-days="1 2 3 4 5"><dt>Monday to Friday</dt><dd>6 am to 2 pm</dd></div>
-        <div class="hours-row" data-days="6"><dt>Saturday</dt><dd>6 am to 1:30 pm</dd></div>
-        <div class="hours-row" data-days="0"><dt>Sunday</dt><dd>7 am to 1 pm</dd></div>
+        <div class="hours-row"><dt>Monday to Friday</dt><dd>6 am to 2 pm</dd></div>
+        <div class="hours-row"><dt>Saturday</dt><dd>6 am to 1:30 pm</dd></div>
+        <div class="hours-row"><dt>Sunday</dt><dd>7 am to 1 pm</dd></div>
       </dl>
       <p class="visit-note quiet">No reservations. Breakfast is served until we close.</p>
       <div class="visit-where">

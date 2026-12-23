@@ -64,6 +64,9 @@
 @media (min-width: 1300px) {
   :root { --gut: 56px; --ppad: 48px; }
 }
+@media (min-width: 1500px) {
+  .page-home { --gut: 88px; } /* keeps the room photo inside its own pixels on the widest screens */
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -180,8 +183,6 @@ h3 {
 }
 .hours > div { display: contents; }
 .hours dd { font-variant-numeric: tabular-nums; }
-.hours [data-today] dt,
-.hours [data-today] dd { font-weight: 700; }
 
 /* ---------- the panel: logo strip and colour field ---------- */
 
@@ -371,11 +372,11 @@ h3 {
     row-gap: var(--sp-3);
     padding: var(--sp-4) var(--ppad);
   }
-  /* home: everything grouped from the top, spare height falls at the bottom */
-  .page-home .field {
-    justify-content: flex-start;
-    row-gap: var(--sp-4);
-    margin-top: 0;
+  /* home: a poster. The heading at the top; the hours, the address, the number and the button at the foot, over a rule */
+  .page-home .field { margin-top: 0; }
+  .page-home .field-foot {
+    padding-top: var(--sp-3);
+    border-top: 1px solid var(--ink);
   }
   .field-foot { margin-top: 0; }
   .field-links {
@@ -460,7 +461,7 @@ h3 {
 
 .items li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 12px;
   align-items: baseline;
   padding-block: 11px 9px;
@@ -468,13 +469,14 @@ h3 {
   break-inside: avoid;
 }
 .item-name {
+  position: relative;
   grid-column: 1;
   font-weight: 700;
   line-height: 1.3;
   text-wrap: balance;
 }
 .item-price {
-  grid-column: 3;
+  grid-column: 2;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -495,32 +497,32 @@ h3 {
   font-weight: 600;
 }
 
-/* marks: a dot for popular, a V for vegetarian, in their own slot beside the price */
-.marks {
-  grid-column: 2;
-  display: inline-flex;
-  align-items: baseline;
-  column-gap: 7px;
-  white-space: nowrap;
-}
+/* marks, kept away from the price: a dot hung in the margin before a popular dish, a small (v) after a vegetarian one */
 .mark-pop {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-bottom: 0.2em;
+  position: absolute;
+  left: -14px;
+  top: 0.42em;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--ink);
 }
 .mark-v {
   font-size: var(--fs-1);
-  font-weight: 800;
-  line-height: 1;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.legend .mark-pop {
+  position: static;
+  display: inline-block;
+  margin-bottom: 0.12em;
 }
 
 .items-cols, .msec-body {
   columns: 290px 2;
   column-gap: var(--sp-4);
 }
+.items-cols { columns: 250px 2; } /* short names: two columns hold at 1024 too */
 
 /* ---------- home ---------- */
 
@@ -558,14 +560,7 @@ h3 {
   .board-list { margin-top: var(--sp-2); }
 }
 @media (min-width: 1000px) and (max-width: 1149px) {
-  .board {
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    grid-template-areas: "photo head" "list list";
-    grid-template-rows: auto auto;
-    column-gap: var(--sp-3);
-  }
-  .board-head { align-self: end; }
-  .board-list { margin-top: var(--sp-3); }
+  .board { column-gap: var(--sp-3); }
 }
 
 /* popular plates */
@@ -573,25 +568,32 @@ h3 {
 .popular h2 { margin-bottom: var(--sp-1); }
 .next-step { margin-top: var(--sp-1); }
 
-/* the four ways in: four plain lines */
-.ways {
-  padding: var(--sp-5) var(--gut) 0;
-  font-size: var(--fs-3);
-  line-height: 1.3;
-}
+/* the four ways in: a heading and four plain lines at body size */
+.ways { padding: var(--sp-5) var(--gut) 0; }
+.ways ul { margin-top: var(--sp-1); }
+.ways li { line-height: 1.3; }
 .ways a {
   display: inline-block;
-  padding-block: 10px;
+  padding-block: 11px;
 }
+
+/* a photo cropped inside its frame; the picture itself never runs wider than its own pixels */
+.crop {
+  display: block;
+  overflow: hidden;
+}
+.crop img { max-width: none; }
 
 /* the room, and four plain lines */
 .facts { padding: var(--sp-5) var(--gut) 0; }
-/* cropped to the sign, the grill and the counter top */
+/* cropped to the beam, the sign, the grill and the counter top: the lamp, the stools and the high chair are out */
+.facts-photo .crop {
+  max-width: 890px;
+  aspect-ratio: 8 / 5;
+}
 .facts-photo img {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  object-position: 50% 13%;
+  width: 134.8%;
+  margin-top: -18.5%;
 }
 .facts h2 { margin-top: var(--sp-4); }
 .lines { margin-top: var(--sp-1); }
@@ -604,12 +606,15 @@ h3 {
 
 /* one review, beside the dish it is about */
 .review { padding: var(--sp-5) var(--gut) 0; }
-.review-photo img {
-  width: 100%;
-  max-width: 376px;
+/* cropped to the plate: the paper menu and the second plate in the corner are out */
+.review-photo .crop {
+  width: 240px;
+  max-width: 100%;
   aspect-ratio: 4 / 5;
-  object-fit: cover;
-  object-position: 50% 100%;
+}
+.review-photo img {
+  width: 115.4%;
+  margin: -19.9% 0 0 -15.3%;
 }
 .review-text { margin-top: var(--sp-3); }
 .review blockquote p {
@@ -638,8 +643,7 @@ h3 {
 
 @media (min-width: 720px) {
   .popular, .ways, .facts, .review { padding-top: var(--sp-6); }
-  .ways { padding-top: var(--sp-5); }
-  .facts-photo img { aspect-ratio: 2 / 1; object-position: 50% 26%; }
+  .review-photo .crop { width: auto; }
   .review {
     display: grid;
     grid-template-columns: 240px minmax(0, 1fr);
@@ -653,6 +657,8 @@ h3 {
   .plate figcaption { font-size: var(--fs-1); }
   .visit { display: none; }
   .review { padding-bottom: var(--sp-3); }
+  /* the red button to the menu is in the panel, always in view */
+  .next-step { display: none; }
 }
 @media (min-width: 1000px) and (max-width: 1299px) {
   .review { grid-template-columns: 200px minmax(0, 1fr); column-gap: var(--sp-3); }
@@ -675,7 +681,15 @@ h3 {
   padding: var(--sp-3) var(--gut) var(--sp-4);
   font-size: var(--fs-1);
 }
-.site-foot ul { display: flex; flex-wrap: wrap; column-gap: var(--sp-3); }
+/* six links: two even rows of three on a phone, one row from a tablet up */
+.site-foot ul {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  column-gap: var(--sp-4);
+}
+@media (min-width: 720px) {
+  .site-foot ul { display: flex; flex-wrap: wrap; column-gap: var(--sp-3); }
+}
 .site-foot a { display: inline-block; padding-block: 12px; }
 .site-foot p { padding-block: 12px; color: var(--ink-soft); }
 
@@ -846,12 +860,7 @@ h3 {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.th-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  column-gap: 12px;
-}
+.two-price tbody th .item-name,
 .two-price tbody th .item-desc { display: block; }
 
 .extras { padding-top: var(--sp-2); break-inside: avoid; }

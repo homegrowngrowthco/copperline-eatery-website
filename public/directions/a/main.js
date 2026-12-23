@@ -2,23 +2,7 @@
 (function () {
   var d = document;
 
-  /* 1. Mark today's row in every hours list (restaurant time, not the visitor's). */
-  try {
-    var short = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date());
-    var day = String({ Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[short]);
-    d.querySelectorAll('.hours').forEach(function (list) {
-      var hit = false;
-      list.querySelectorAll('[data-days]').forEach(function (row) {
-        if (row.getAttribute('data-days').split(' ').indexOf(day) > -1) {
-          row.classList.add('is-today');
-          hit = true;
-        }
-      });
-      if (hit) { list.classList.add('has-today'); }
-    });
-  } catch (e) { /* leave the list as written */ }
-
-  /* 2. Phone navigation: close on Escape and after a link is chosen. */
+  /* 1. Phone navigation: close on Escape and after a link is chosen. */
   var nav = d.querySelector('.mnav');
   if (nav) {
     d.addEventListener('keydown', function (e) {
@@ -32,7 +16,7 @@
     });
   }
 
-  /* 3. Menu page: show where you are in the jump list. */
+  /* 2. Menu page: show where you are in the jump list. */
   var jump = d.querySelector('.jump');
   if (jump) {
     var links = {};
