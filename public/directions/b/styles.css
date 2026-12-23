@@ -1,0 +1,1345 @@
+/* The Copperline Eatery, direction B: classic diner menu.
+   Two faces: Besley (a Clarendon) for display and prices, Libre Franklin for text.
+   Ink on newsprint; the logo red is kept for the one primary button and the house favorite mark. */
+
+@font-face {
+  font-family: "Besley";
+  src: url("fonts/besley-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Besley";
+  src: url("fonts/besley-latin-wght-italic.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("fonts/libre-franklin-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* inks */
+  --paper: #f5f0e6;
+  --ink: #1c1916;
+  --red: #c1121f;
+  --mute: #5b5349;
+
+  /* faces */
+  --display: "Besley", "Clarendon", "Rockwell", Georgia, serif;
+  --text: "Libre Franklin", "Franklin Gothic Medium", "Helvetica Neue", Arial, sans-serif;
+
+  /* type scale: six sizes, nothing else */
+  --fs-display: 1.75rem;
+  --fs-title: 1.375rem;
+  --fs-head: 1.125rem;
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+  --fs-micro: 0.8125rem;
+
+  /* spacing scale */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4.5rem;
+  --s9: 7rem;
+
+  --gutter: 1.25rem;
+  --bar: 3px;
+  --tap: 2.75rem;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --fs-display: clamp(2.25rem, 3.9vw, 3.5rem);
+    --fs-title: 2.125rem;
+    --fs-head: 1.25rem;
+    --fs-body: 1.0625rem;
+    --fs-small: 0.9375rem;
+    --fs-micro: 0.8125rem;
+    --gutter: 2.5rem;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  font-variant-numeric: lining-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-size: inherit;
+  line-height: 1.08;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: var(--gutter);
+  top: -6rem;
+  z-index: 50;
+  padding: var(--s3) var(--s4);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--fs-small);
+}
+.skip:focus {
+  top: var(--s2);
+}
+
+.wrap {
+  max-width: 77.5rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* the thick and thin rule */
+.scotch {
+  height: 7px;
+  margin: 0;
+  border: 0;
+  border-top: var(--bar) solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+/* ---------- the two buttons ----------
+   One width rule: the full column on a phone, the width of the words from 700 px up. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--s3) var(--s5);
+  border: 2px solid var(--ink);
+  font-family: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.btn-primary {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.btn-secondary {
+  color: var(--ink);
+}
+.btn-secondary:hover {
+  border-color: var(--red);
+}
+
+/* a link inside a sentence: full tap height without moving the line */
+.inl {
+  display: inline-block;
+  margin-block: -0.75rem;
+  padding-block: 0.75rem;
+}
+
+/* a text link on its own: full tap height */
+.tap {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+/* ---------- masthead ---------- */
+.mast {
+  position: relative;
+}
+.mast-in {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding-block: var(--s3);
+}
+.logo {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin-right: auto;
+}
+.logo img {
+  width: 9.75rem;
+  mix-blend-mode: multiply;
+}
+.nav-desk {
+  display: none;
+}
+.navlink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.navlink:hover,
+.navlink[aria-current] {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.45em;
+}
+
+.nav-phone > summary {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  margin-right: -0.6rem;
+  list-style: none;
+  cursor: pointer;
+}
+.nav-phone > summary::-webkit-details-marker {
+  display: none;
+}
+.bars {
+  position: relative;
+  display: block;
+  width: 1.5rem;
+  height: 1rem;
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+.bars::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0 auto 0;
+  border-top: 2px solid var(--ink);
+}
+.nav-phone[open] .bars {
+  border-color: transparent;
+}
+.nav-phone[open] .bars::before,
+.nav-phone[open] .bars::after {
+  content: "";
+  position: absolute;
+  inset: 5px -1px auto -1px;
+  border-top: 2px solid var(--ink);
+  transform: rotate(45deg);
+}
+.nav-phone[open] .bars::after {
+  transform: rotate(-45deg);
+}
+
+.nav-phone:not([open]) .panel,
+.index:not([open]) .index-panel {
+  display: none;
+}
+.panel {
+  position: absolute;
+  z-index: 30;
+  top: 100%;
+  left: 0;
+  right: 0;
+  min-height: calc(100vh - 100%);
+  min-height: calc(100dvh - 4.25rem);
+  padding: 0 var(--gutter) var(--s7);
+  background: var(--paper);
+}
+.panel-nav {
+  margin: 0;
+  padding: var(--s2) 0 var(--s4);
+  list-style: none;
+}
+.panel-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 3.25rem;
+  font-family: var(--display);
+  font-size: var(--fs-title);
+  font-weight: 800;
+  text-decoration: none;
+}
+.panel-nav a[aria-current="page"] {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+/* ---------- the small table of facts (today, find us, takeout) ---------- */
+.facts {
+  margin: 0;
+  border-bottom: 1px solid var(--ink);
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: 4.6rem 1fr;
+  align-items: center;
+  min-height: var(--tap);
+  border-top: 1px solid var(--ink);
+}
+.facts dt,
+.today-t {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: var(--fs-small);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.facts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+/* ---------- menu rows: name, leader, price ----------
+   The leader is set right after the last word of the name: a box of no width whose dots
+   run on to the right and are cut off where the name column ends. So the first dot is
+   always the same distance from the name, and every leader stops at the same place.
+   The name keeps 3em clear of the price, so no row has fewer than about six dots;
+   a long name wraps with a hanging indent. */
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  padding-block: 0.4rem;
+  break-inside: avoid;
+}
+.row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  align-items: last baseline;
+}
+.t::after {
+  content: ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .";
+  content: ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ." / "";
+  display: inline-block;
+  width: 0;
+  text-indent: 0.55em;
+  white-space: nowrap;
+  font-weight: 400;
+  color: var(--mute);
+  pointer-events: none;
+}
+.nm {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding-left: 0.9em;
+  padding-right: 3em;
+  text-indent: -0.9em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+/* prices: Besley figures at the regular weight, where its tabular set is exact,
+   in a fixed column, so every price lines up */
+.pr,
+.two-price td {
+  font-family: var(--display);
+  font-weight: 400;
+  font-kerning: none;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.pr {
+  flex: none;
+  width: 3.1em;
+  line-height: 1.3;
+  text-align: right;
+}
+.ds {
+  display: block;
+  margin-top: 0.15rem;
+  padding-right: 3.6rem;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--mute);
+}
+/* the house favorite mark hangs in the margin, so the lines of a name stay aligned */
+.fav {
+  position: absolute;
+  left: -0.85rem;
+  top: calc(0.65em - 0.25rem);
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--red);
+}
+.nw {
+  white-space: nowrap;
+}
+.diet {
+  font-size: var(--fs-micro);
+  font-weight: 400;
+  text-decoration: none;
+  color: var(--mute);
+}
+.note {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+
+/* ---------- photographs: squared off, with a plain caption ---------- */
+.ph {
+  margin: 0;
+}
+.ph img {
+  width: 100%;
+  object-fit: cover;
+}
+.ph figcaption {
+  margin-top: var(--s2);
+  font-family: var(--display);
+  font-style: italic;
+  font-size: var(--fs-micro);
+  line-height: 1.35;
+}
+/* a tighter crop than object-fit gives: a window onto part of the photograph */
+.zoom {
+  overflow: hidden;
+}
+.zoom img {
+  max-width: none;
+}
+.zoom-plate {
+  aspect-ratio: 4 / 3;
+}
+.zoom-plate img {
+  width: 133.4%;
+  margin-left: -33.4%;
+  margin-top: -50%;
+}
+/* the chalkboard alone: no stand, no floor, no flyer */
+.zoom-board {
+  aspect-ratio: 680 / 790;
+}
+.zoom-board img {
+  width: 132.4%;
+  margin-left: -12.1%;
+  margin-top: -29.4%;
+}
+
+/* ---------- home: first screen ---------- */
+.hero {
+  padding-top: var(--s4);
+}
+.hero h1 {
+  font-size: var(--fs-display);
+  font-weight: 900;
+  letter-spacing: -0.012em;
+}
+.lede {
+  margin-top: var(--s2);
+  max-width: 34rem;
+}
+.hero-facts {
+  margin-top: var(--s3);
+}
+.hero-ph {
+  margin-top: var(--s3);
+}
+.hero-ph img {
+  height: 11.75rem;
+  object-position: 50% 56%;
+}
+.hero-cta {
+  margin-top: var(--s3);
+}
+
+.favs {
+  margin-top: var(--s5);
+}
+.card-head {
+  padding-top: var(--s2);
+  border-top: var(--bar) solid var(--ink);
+}
+.card-head h2,
+.sect-h {
+  font-size: var(--fs-title);
+  font-weight: 800;
+}
+.sect-h {
+  padding-top: var(--s3);
+  border-top: var(--bar) solid var(--ink);
+}
+.card-head .note {
+  margin-top: var(--s1);
+}
+.favs .items {
+  margin-top: var(--s2);
+}
+.favs-phs {
+  display: grid;
+  /* never wider than the smaller photograph (376 px) */
+  grid-template-columns: repeat(2, minmax(0, 23.5rem));
+  gap: var(--s3);
+  margin-top: var(--s4);
+}
+.favs-phs img {
+  aspect-ratio: 4 / 3;
+}
+.favs-phs .ph-benedict img {
+  object-position: 50% 68%;
+}
+.favs-phs .ph-hash img {
+  object-position: 42% 60%;
+}
+.favs-more {
+  margin-top: var(--s2);
+}
+
+/* ---------- home: the board ---------- */
+.board {
+  margin-top: var(--s8);
+}
+.board-list .item {
+  padding-block: var(--s2);
+}
+.board-list .row {
+  font-size: var(--fs-head);
+}
+.board-ph {
+  max-width: 26rem;
+  margin-top: var(--s5);
+}
+.board-more {
+  margin-top: var(--s3);
+}
+
+/* ---------- home: good to know (the four ways to eat, then one line of facts) ---------- */
+.know {
+  margin-top: var(--s8);
+}
+.know-grid {
+  padding-top: var(--s3);
+  border-top: var(--bar) solid var(--ink);
+}
+.know h2 {
+  font-size: var(--fs-title);
+  font-weight: 800;
+}
+.know-facts {
+  margin-top: var(--s2);
+  max-width: 30rem;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: var(--fs-head);
+  line-height: 1.35;
+}
+/* on a phone each way is a short stack: label, sentence, link */
+.ways {
+  margin: var(--s4) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ink);
+}
+.ways li {
+  padding: var(--s3) 0 var(--s1);
+  border-bottom: 1px solid var(--ink);
+}
+.ways b {
+  display: block;
+  font-weight: 600;
+}
+.ways span {
+  display: block;
+  color: var(--mute);
+}
+.ways a {
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+/* ---------- home: reviews ---------- */
+.said {
+  margin-top: var(--s7);
+}
+.quote {
+  margin: 0;
+}
+.quote blockquote {
+  margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  line-height: 1.35;
+}
+.quote-a blockquote {
+  font-size: var(--fs-title);
+  font-weight: 500;
+  line-height: 1.25;
+}
+.quote-b blockquote {
+  font-size: var(--fs-head);
+}
+.quote figcaption {
+  margin-top: var(--s3);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.quote-b {
+  margin-top: var(--s6);
+  padding-top: var(--s5);
+  border-top: 1px solid var(--ink);
+}
+.said-awards {
+  margin-top: var(--s6);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--ink);
+  /* the rule runs the full column, like the one above it; the text keeps its measure */
+  padding-right: max(0px, calc(100% - 36rem));
+}
+.said-ph {
+  max-width: 34rem;
+  margin-top: var(--s6);
+}
+
+/* ---------- visit block (both pages) ---------- */
+.visit {
+  margin-top: var(--s8);
+  scroll-margin-top: 4rem;
+}
+.hours {
+  width: 100%;
+  margin-top: var(--s4);
+  border-collapse: collapse;
+}
+.hours th,
+.hours td {
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--ink);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: baseline;
+}
+.hours td {
+  text-align: right;
+  white-space: nowrap;
+}
+.hours .is-today th,
+.hours .is-today td {
+  font-weight: 700;
+}
+.visit-lines {
+  margin-top: var(--s3);
+}
+.visit-big {
+  font-family: var(--display);
+  font-size: var(--fs-head);
+  font-weight: 700;
+}
+.visit-note {
+  margin-top: var(--s2);
+  font-size: var(--fs-small);
+  max-width: 30rem;
+}
+.visit-cta {
+  margin-top: var(--s4);
+}
+.visit-ph {
+  margin-top: var(--s6);
+}
+.visit-ph img {
+  aspect-ratio: 4 / 3;
+  object-position: 30% 40%;
+}
+
+/* ---------- footer ---------- */
+.foot {
+  margin-top: var(--s8);
+  padding-bottom: var(--s7);
+  font-size: var(--fs-small);
+}
+.foot-in {
+  padding-top: var(--s4);
+}
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.foot-line {
+  margin-top: var(--s3);
+  color: var(--mute);
+  max-width: 40rem;
+}
+
+/* ---------- menu page ---------- */
+.menu-top {
+  padding-top: var(--s4);
+}
+.menu-top h1 {
+  font-size: var(--fs-display);
+  font-weight: 900;
+  letter-spacing: -0.012em;
+}
+.today {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  margin-top: var(--s4);
+  font-weight: 500;
+}
+.menu-cta {
+  margin-top: var(--s3);
+}
+.key {
+  margin-top: var(--s3);
+  font-size: var(--fs-small);
+  color: var(--mute);
+}
+.key .fav {
+  position: static;
+  display: inline-block;
+  margin-right: 0.45em;
+  vertical-align: 0.05em;
+}
+
+.jump {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin-top: var(--s5);
+  background: var(--paper);
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+.jump-in {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.6rem, 3.4vw, 1rem);
+}
+.jump .navlink {
+  font-size: var(--fs-micro);
+  letter-spacing: 0.06em;
+}
+.index {
+  margin-left: auto;
+}
+.index > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: var(--tap);
+  padding-right: 3px;
+  list-style: none;
+  cursor: pointer;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.index > summary::-webkit-details-marker {
+  display: none;
+}
+.index > summary::after {
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  margin-top: -0.3em;
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  transform: rotate(45deg);
+}
+.index[open] > summary::after {
+  margin-top: 0.3em;
+  transform: rotate(-135deg);
+}
+.index-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: calc(100vh - 3.5rem);
+  overflow-y: auto;
+  padding: var(--s3) max(var(--gutter), calc((100vw - 77.5rem) / 2 + var(--gutter))) var(--s5);
+  background: var(--paper);
+  border-top: 1px solid var(--ink);
+  border-bottom: var(--bar) solid var(--ink);
+}
+.index-grp + .index-grp {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--ink);
+}
+.index-grp p {
+  font-family: var(--display);
+  font-size: var(--fs-head);
+  font-weight: 800;
+}
+.index-grp ul {
+  margin: var(--s1) 0 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: var(--s5);
+}
+.index-grp a {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-size: var(--fs-small);
+  line-height: 1.25;
+  text-decoration: none;
+  break-inside: avoid;
+}
+.index-grp a:hover {
+  text-decoration-line: underline;
+}
+
+.group {
+  margin-top: var(--s7);
+  scroll-margin-top: 3.25rem;
+}
+.group-head h2 {
+  margin-top: var(--s3);
+  font-size: var(--fs-title);
+  font-weight: 900;
+}
+.group-head .note {
+  margin-top: var(--s2);
+  max-width: 38rem;
+  font-size: var(--fs-body);
+}
+.group-cta {
+  margin-top: var(--s4);
+}
+.cols {
+  margin-top: var(--s5);
+}
+.sec {
+  padding-bottom: var(--s6);
+  scroll-margin-top: 3.5rem;
+  break-inside: avoid;
+}
+.sec-long {
+  break-inside: auto;
+}
+.sec p,
+.sec dl {
+  break-inside: avoid;
+}
+.sec h3,
+.sec .note,
+.sec .incl,
+.two-price thead {
+  break-after: avoid;
+}
+.two-price tr {
+  break-inside: avoid;
+}
+.sec h3 {
+  padding-top: var(--s2);
+  border-top: var(--bar) solid var(--ink);
+  font-size: var(--fs-head);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sec .note {
+  margin-top: var(--s1);
+}
+.sec .items,
+.sec .two-price {
+  margin-top: var(--s2);
+}
+.sec .ph {
+  max-width: 26rem;
+  margin-top: var(--s3);
+  break-inside: avoid;
+  break-before: avoid;
+}
+.sec .ph img {
+  aspect-ratio: 2 / 1;
+}
+/* the wide eggs Benedict photograph: always a 2 to 1 band, the left edge cropped away */
+.sec .ph.ph-benedict img {
+  aspect-ratio: 2 / 1;
+  object-position: 100% 50%;
+}
+.sec .ph-hash img {
+  object-position: 45% 62%;
+}
+.incl {
+  margin-top: var(--s2);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+.choices {
+  margin: var(--s2) 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+.choices dt {
+  margin-top: var(--s2);
+  font-weight: 600;
+}
+.choices dd {
+  margin: 0;
+  color: var(--mute);
+}
+.item .choices {
+  padding-right: 3.6rem;
+}
+
+/* sandwich or grinder: two aligned price columns, a dotted rule under each row */
+.two-price {
+  width: 100%;
+  border-collapse: collapse;
+}
+.two-price th,
+.two-price td {
+  padding: 0.4rem 0;
+  border-bottom: 1px dotted var(--mute);
+  line-height: 1.3;
+  vertical-align: baseline;
+}
+.two-price thead th {
+  padding-top: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: var(--fs-small);
+  text-align: right;
+  border-bottom: 1px solid var(--ink);
+}
+.two-price tbody th {
+  position: relative;
+  padding-left: 0.9rem;
+  text-indent: -0.9rem;
+  font-weight: 600;
+  text-align: left;
+}
+.two-price tbody th .fav {
+  top: calc(0.4rem + 0.65em - 0.25rem);
+}
+.two-price tbody th small {
+  display: block;
+  margin-left: -0.9rem;
+  text-indent: 0;
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--mute);
+}
+.two-price td,
+.two-price thead th + th {
+  width: 4.6rem;
+  text-align: right;
+}
+
+.menu-end .visit-side {
+  margin-top: var(--s2);
+}
+
+/* ---------- phone only ---------- */
+@media (max-width: 699px) {
+  /* first screen of Home: today's hours and the address share one ruled row,
+     the takeout number has the row under it */
+  .hero-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--s4);
+    border-top: 1px solid var(--ink);
+  }
+  .hero-facts > div {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border-top: 0;
+  }
+  .hero-facts dt {
+    min-width: 4.1rem;
+  }
+  .hero-facts > div:nth-child(2) dt {
+    position: absolute;
+    width: 1px;
+    min-width: 0;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .hero-facts > div:nth-child(3) {
+    flex: 0 0 100%;
+    border-top: 1px solid var(--ink);
+  }
+}
+
+/* ---------- narrower than a desktop ----------
+   The page margin is 20 px here, so the menu lists are set in by the width of the house
+   favorite mark: the red squares line up with the left edge of the text column. */
+@media (max-width: 899px) {
+  .sec .items,
+  .sec .two-price {
+    margin-left: 0.85rem;
+  }
+  .sec .two-price {
+    width: calc(100% - 0.85rem);
+  }
+}
+
+/* ---------- wider than a phone ---------- */
+@media (min-width: 700px) {
+  .btn {
+    width: auto;
+  }
+  .sec .ph img {
+    aspect-ratio: 3 / 2;
+  }
+  .board-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--s7);
+    align-items: start;
+  }
+  .board-ph {
+    grid-column: 1;
+    grid-row: 1;
+    margin-top: 0;
+  }
+  .ways li {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr) auto;
+    column-gap: var(--s4);
+    align-items: baseline;
+    padding-block: var(--s1);
+  }
+  .ways li > div {
+    display: contents;
+  }
+  .said {
+    margin-top: var(--s8);
+  }
+  .cols {
+    columns: 2;
+    column-gap: var(--s7);
+    column-rule: 1px solid var(--ink);
+  }
+  .index-grp ul {
+    columns: 3;
+  }
+  .visit-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--s7);
+    align-items: start;
+  }
+  .visit-ph {
+    margin-top: 0;
+  }
+  .menu-end .visit-side {
+    margin-top: var(--s7);
+  }
+}
+
+/* ---------- tablets: text beside the photograph, the favorites in two columns ---------- */
+@media (min-width: 700px) and (max-width: 899px) {
+  .hero-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "text ph"
+      "cta ph";
+    column-gap: var(--s6);
+    align-items: start;
+  }
+  .hero-text {
+    grid-area: text;
+  }
+  .hero-cta {
+    grid-area: cta;
+    margin-top: var(--s4);
+  }
+  .hero-ph {
+    grid-area: ph;
+    margin-top: 0;
+  }
+  .hero-ph img {
+    height: 17rem;
+  }
+  .favs .items {
+    columns: 2;
+    column-gap: var(--s7);
+  }
+}
+
+/* ---------- desktop ---------- */
+@media (min-width: 900px) {
+  .mast-in {
+    padding-block: var(--s4);
+  }
+  .logo img {
+    width: 12rem;
+  }
+  .nav-desk {
+    display: block;
+  }
+  .nav-desk ul {
+    display: flex;
+    gap: var(--s6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .nav-phone {
+    display: none;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--s8);
+    align-items: stretch;
+    padding-top: var(--s7);
+  }
+  .hero-intro {
+    display: flex;
+    flex-direction: column;
+  }
+  .lede {
+    margin-top: var(--s5);
+  }
+  .hero-facts {
+    margin-top: var(--s5);
+  }
+  .hero-cta {
+    order: 2;
+    margin-top: var(--s5);
+  }
+  .hero-ph {
+    position: relative;
+    order: 3;
+    flex: 1;
+    min-height: 17rem;
+    max-height: 30rem;
+    margin-top: var(--s5);
+  }
+  .hero-ph img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-position: 40% 50%;
+  }
+  .favs {
+    margin-top: 0;
+    padding: var(--s5) var(--s6) var(--s5);
+    border: 1px solid var(--ink);
+    outline: 1px solid var(--ink);
+    outline-offset: 4px;
+    margin: 5px 5px 0;
+  }
+  .card-head {
+    padding-top: var(--s3);
+  }
+  .favs .card-head {
+    padding-top: 0;
+    padding-bottom: var(--s4);
+    border-top: 0;
+    border-bottom: 1px solid var(--ink);
+  }
+  .favs .items {
+    margin-top: var(--s3);
+  }
+  .favs-phs {
+    gap: var(--s5);
+    margin-top: var(--s5);
+  }
+
+  .board {
+    margin-top: var(--s9);
+  }
+  .board-grid {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+    gap: var(--s8);
+  }
+  .board-list {
+    margin-top: var(--s3);
+  }
+  .board-list .item {
+    padding-block: var(--s3);
+  }
+  .know {
+    margin-top: var(--s9);
+  }
+  .know-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: var(--s8);
+    align-items: start;
+  }
+  /* the heavy rule over the section is the top rule of the list */
+  .ways {
+    margin-top: calc(-1 * var(--s3));
+    border-top: 0;
+  }
+  .ways li {
+    grid-template-columns: 8rem minmax(0, 1fr) auto;
+    padding-block: var(--s2);
+  }
+  .know-facts {
+    margin-top: var(--s3);
+  }
+  .said {
+    margin-top: var(--s9);
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--s8);
+    align-items: start;
+  }
+  .said-ph {
+    margin-top: 0;
+  }
+  .visit {
+    margin-top: var(--s9);
+  }
+  .visit-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--s8);
+  }
+  .foot {
+    margin-top: var(--s9);
+  }
+
+  .menu-top {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--s8);
+    align-items: end;
+    padding-top: var(--s7);
+  }
+  .today {
+    margin-top: 0;
+  }
+  .jump {
+    margin-top: var(--s6);
+  }
+  .jump-in {
+    gap: var(--s6);
+  }
+  .jump .navlink,
+  .index > summary {
+    font-size: var(--fs-small);
+    letter-spacing: 0.09em;
+  }
+  .index-panel {
+    display: grid;
+    grid-template-columns: 5fr 5fr 2fr;
+    gap: var(--s7);
+    padding-top: var(--s5);
+    padding-bottom: var(--s6);
+  }
+  .index-grp + .index-grp {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .index-grp ul {
+    columns: 2;
+  }
+  .index-grp:last-child ul {
+    columns: 1;
+  }
+  .group {
+    margin-top: var(--s8);
+  }
+  .group-head {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: var(--s7);
+    align-items: baseline;
+  }
+  .group-head .note {
+    margin-top: var(--s3);
+  }
+}
+
+@media (min-width: 1100px) {
+  .cols {
+    columns: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

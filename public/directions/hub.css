@@ -1,0 +1,33 @@
+@font-face {
+  font-family: "Libre Franklin";
+  src: url("a/fonts/libre-franklin-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #fff;
+  color: #1f1b16;
+  font: 400 17px/1.5 "Libre Franklin", "Franklin Gothic Medium", Arial, sans-serif;
+}
+main { max-width: 640px; margin: 0; padding: 40px 20px 64px; }
+@media (min-width: 900px) { main { padding: 72px 0 96px 96px; } }
+h1 { font-size: 28px; line-height: 1.15; font-weight: 700; margin: 0 0 12px; }
+h2 { font-size: 20px; line-height: 1.25; font-weight: 700; margin: 0 0 4px; }
+p { margin: 0 0 12px; }
+.lede { margin-bottom: 32px; }
+ol { list-style: none; margin: 0; padding: 0; }
+li { border-top: 1px solid #1f1b16; padding: 20px 0 12px; }
+.go a {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  margin-right: 28px;
+  color: #1f1b16;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.go a:focus-visible { outline: 2px solid #c1121f; outline-offset: 4px; }
+.note { border-top: 1px solid #1f1b16; padding-top: 20px; font-size: 15px; color: #5a534a; }

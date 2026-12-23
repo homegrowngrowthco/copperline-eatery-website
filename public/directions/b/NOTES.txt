@@ -1,0 +1,139 @@
+The Copperline Eatery, design direction B: classic diner menu
+Draft for op #1992, 2026-12-23, after the critic's fix round. Two static pages: index.html (Home) and menu.html (Menu).
+
+FILES
+  index.html, menu.html   generated, do not edit by hand (see GENERATOR)
+  styles.css              one stylesheet for both pages
+  main.js                 small: today's hours, closing the two fold-out panels, marking the menu part on screen
+  fonts/                  three woff2 files (latin subset: Besley upright and italic, Libre Franklin upright)
+                          and the two SIL OFL licence files
+  NOTES.txt               this file
+
+GENERATOR
+  C:\Users\Ian\AppData\Local\Temp\claude\s\088202260929\scratchpad\dir-b\build.cjs
+  Reads src/data/menuData.json and src/data/specials.json, writes both pages, and stops if the number of
+  prices on the page is not the number of items in the data (162 of 162, 25 sections).
+  Its rulings on which descriptions are shown: descriptions-report.txt in the same folder (42 kept, 120 left out
+  because they only repeat the name or the section note).
+  Self-check script: shoot.cjs in the same folder (screenshots in shots\, counts in shoot.log and report.json).
+
+THE IDEA
+  The site is the diner's printed menu. Home opens on the name of the place, today's hours and the address on
+  one ruled row, one photograph of French toast, one red button to the full menu, and the House favorites card
+  with real prices and dot leaders. The Menu page is a three-column printed menu on a desktop and one column
+  on a phone.
+
+FONTS (both SIL Open Font License, self-hosted, variable)
+  Besley: a Clarendon, the slab face of 19th century job printing and of American menus and signs. Used for
+    headings (heavy), menu section headings (uppercase, the menu voice), section notes and captions (italic),
+    review quotations (italic) and every price.
+  Libre Franklin: a Franklin Gothic, the working grotesque of American newspapers and print shops. Used for dish
+    names, descriptions, body text and the navigation.
+  Prices are Besley at regular weight on purpose: that is the weight where its tabular figures are exact
+    (measured: 11.11 and 00.00 are both 49.59 px wide in the fixed price column), so every price lines up.
+    Libre Franklin has no tabular figures in this build.
+
+PALETTE
+  #f5f0e6  paper (soft newsprint), the page background everywhere
+  #1c1916  ink: text, rules, the outlined secondary button
+  #c1121f  the logo red: the one primary button and the small square that marks a house favorite. Nothing else.
+  #5b5349  muted ink: descriptions, leaders, fine notes (6.6 to 1 on the paper)
+
+TYPE SCALE (custom properties, six sizes, nothing else)
+  phone:   28 display, 22 title, 18 head, 16 body, 14 small, 13 micro
+  desktop: 56 display (fluid from 36 at 900 px wide), 34 title, 20 head, 17 body, 15 small, 13 micro
+SPACING SCALE: 4, 8, 12, 16, 24, 32, 48, 72, 112 px (--s1 to --s9)
+
+A MENU ROW
+  Three type styles: the name (Libre Franklin semibold), the description (Libre Franklin small, muted) and the
+  price (Besley figures). The vegetarian mark is "(v)" in small Libre Franklin after the name, the same on both
+  pages, and it never starts a line by itself. The house favorite mark is a small red square that hangs in the
+  left margin on a desktop; under 900 px the menu lists are set in by its width, so the squares sit on the left
+  edge of the text column and nothing is nearer the screen edge than the text.
+  Leaders: the dots are set right after the last word of the name (a box of no width whose dots run on and are
+  cut off where the name column ends), so the first dot is the same distance from every name. The price column
+  has a fixed width. A name keeps clear of the price, so no row has fewer than 6 dots at any of the four widths
+  (measured on all 133 leader rows of the menu and the 17 on Home); a long name wraps with a hanging indent.
+
+BUTTONS
+  Primary (red, filled): Home "See the full menu"; Menu "Call for takeout (413) 594-8332" at the top and  [pii-scan: allow, the restaurant's public business number (PHONE_DISPLAY in src/data/restaurant.ts)]
+    "Call (413) 594-8332" at the end. Never two on one phone screen (checked every 60 px of scroll).  [pii-scan: allow, the restaurant's public business number (PHONE_DISPLAY in src/data/restaurant.ts)]
+  Secondary (outlined): only "Build a catering quote" in the Catering part of the menu.
+  One width rule: under 700 px a button is the full width of the column, from 700 px it is the width of its words.
+  Everything else is an underlined text link. No sticky bottom bar, no floating button. The header is not fixed.
+  The menu page has one sticky strip (Breakfast, Lunch, Catering, Sections) that is 46 px tall.
+
+PHOTOGRAPHS
+  Home: French toast on the first screen (350 by 188 px on a phone, the full column), eggs Benedict and the hash
+    plate as a pair under the favorites, the chalkboard cropped to the board (no stand, floor or flyer, every
+    word whole), the hash plate cropped tight beside the reviews, the counter beside the hours.
+  Menu: three, each inside the section of its dish (Eggs Benedict, Breakfast Specials, Club Sandwiches).
+  Eggs Benedict: eggs-benedict-tall.webp on Home (cropped below the fork, never wider than its 376 px) and
+    eggs-benedict-wide.webp on the Menu (a 2 to 1 band, the left edge cropped). The photograph with the knife
+    is no longer used.
+  The first image of each page (the logo) is eager with fetchpriority high; every other image is lazy.
+
+FINAL COUNTS (shoot.cjs, last run)
+  home 390:  first-screen controls 1 (See the full menu), font sizes 6, centred p 0, uppercase 0, upscaled 0, overflow 0;
+             on the first screen: hours, address and takeout number, the photograph 350 by 188, the button,
+             two priced favorites (the first with its description)
+  home 1440: first-screen controls 1 (See the full menu), font sizes 6, centred p 0, uppercase 5 (nav), upscaled 0, overflow 0
+  menu 390:  first-screen controls 1 (Call for takeout), font sizes 6, centred p 0, uppercase 29 (strip, 25 section headings), upscaled 0, overflow 0
+  menu 1440: first-screen controls 1 (Call for takeout), font sizes 6, centred p 0, uppercase 34, upscaled 0, overflow 0
+  Also 0 at 768 and 1024 for upscaled images and overflow, 6 font sizes and 1 first-screen control at each.
+  Tap targets under 44 px: 0. Two links to one destination on the same phone screen: 0 on both pages.
+  Leader rows with fewer than 5 dots: 0 at all four widths on both pages. Requests to another host: 0.
+  Forbidden dashes in the folder: 0.
+
+WHAT CHANGED IN THE FIX ROUND (after the critic's read)
+  1. Home first phone screen rebuilt: smaller headline, hours and address on one row, the French toast photograph,
+     one full-width red button, then the first two favorites. The "MENU" word beside the hamburger is gone.
+  2. Leaders rebuilt as described above, at every width.
+  3. "The fine print" (eight paragraphs, eight links) is now "Good to know": four rows, the four ways to get the
+     food, one link each, and one sentence of facts. The line that explained the links is deleted. Gift cards
+     are no longer on Home.
+  4. House favorite mark hung in the margin; vegetarian mark set as "(v)".
+  5. One button width rule.
+  6. Chalkboard cropped to the board. Hot sauce shelf, coffee, omelet, French toast and counter photographs taken
+     off the Menu page (three left). Home desktop: two larger photographs under the favorites, not three thumbnails.
+  7. The empty ruled row above "Today" on the Menu page is gone. At 768 wide the Home first screen sets the text
+     beside the photograph and the favorites in two columns. Orphan words fixed.
+  8. Logo image eager with fetchpriority high.
+
+WHAT CHANGED IN THE POLISH PASS (after the second critic's read)
+  1. Menu lists set in under 900 px so the red squares sit on the edge of the text column (20 px), not at 6 px.
+  2. Leaders start at a constant distance after the last word of every name, on both pages.
+  3. Good to know: on a phone each way is a stack (label, sentence, link); the sentence of facts moved up under the
+     heading, which closes the gap before the reviews. On a desktop the heading and the sentence take the left
+     third and the four rows the right two thirds.
+  4. The two rules under the reviews are the same length.
+  5. Eggs Benedict photographs replaced as described under PHOTOGRAPHS.
+  6. Chalkboard crop loosened: every word is whole, a little gold frame shows.
+  7. Home first phone screen has a second ruled row, "Takeout (413) 594-8332", a plain tel link.  [pii-scan: allow, the restaurant's public business number (PHONE_DISPLAY in src/data/restaurant.ts)]
+
+EDITORIAL DECISIONS TO CONFIRM
+  Sandwiches are set as one table with two price columns (Sandwich, Grinder), as the section note describes.
+    All 29 items and prices are there; 11 rows carry both prices.
+  "Award-winning" was taken out of the hollandaise line, because the awards on file are Best Breakfast and
+    French toast only.
+  The board photo says "Smoked Salmon Beni"; the typed list follows specials.json, "Smoked Salmon Eggs Benedict".
+    "Cannoli French Toast" and "Cheesy Grits" are corrected as asked.
+  Egg Specialties: "Eggs cooked your way" moved from six descriptions into the section note.
+  Reviews are the exact words of Robert S. and Steve P. from index.astro, with typographic quote marks.
+  "Seven days a week" in Good to know is read from the hours in restaurant.ts (open every day).
+  American spelling: "favorites".
+
+KNOWN WEAK POINTS
+  1. Today's hours come from main.js and know only the regular week. A holiday closure would be shown wrong.
+     With JavaScript off the Home line reads "Hours Open 7 days" and the full table is lower on the page.
+  2. At 1024 wide the Home photograph starts near the bottom of the first screen; the favorites card carries it.
+  3. On a desktop a long section (Specialty Sandwiches, for one) continues at the top of the next column without
+     repeating its heading, as a printed menu does.
+  4. The menu page is long on a phone (about 15 screens). The sticky strip and its Sections index are the way round.
+  5. Catering lists keep the capital letters of the data and read heavier than the rest.
+  6. The photographs are phone pictures with mixed light. The chalkboard was shot at an angle, so its crop keeps a
+     thin edge of the gold frame and the red ribbon on the left.
+  7. Leaders start at the same distance from every name, so they end within one dot (about 6 px) of each other,
+     not on one exact line. The prices themselves are in a fixed column.
+  8. Between 900 and 1200 px wide the headline (about 40 px) and the section headings (34 px) are close in size.
+  9. The phone navigation panel does not trap keyboard focus; Escape closes it.
