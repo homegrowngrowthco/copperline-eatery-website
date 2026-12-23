@@ -38,8 +38,37 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 /* >=24px hit area for icon links (WCAG 2.5.8 Target Size) without enlarging the glyph */
 .social-icons a { color: var(--green-dark); display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; }
 .social-icons a:hover { color: var(--red); transform: translateY(-2px); }
-.doordash-btn { display: flex; align-items: center; gap: 6px; background: var(--red); color: var(--white); padding: 10px 20px; border-radius: 6px; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 0.5px; }
-.doordash-btn:hover { background: var(--red-dark); }
+/* DoorDash is a secondary action (op #1989): outlined, so Call, Directions and
+   the menu are not out-shouted by a delivery app in the header. */
+.doordash-btn { display: flex; align-items: center; gap: 6px; background: var(--white); color: var(--red); border: 2px solid var(--red); padding: 8px 18px; border-radius: 6px; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 0.5px; }
+.doordash-btn:hover { background: var(--red); color: var(--white); }
+
+/* Phone action bar: Call, Directions, Menu pinned to the bottom edge. Hidden
+   above 768px (the header carries them there) and on /catering/quote. */
+.action-bar { display: none; }
+@media (max-width: 768px) {
+    .action-bar {
+        display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 8px;
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
+        padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+        background: var(--white); border-top: 1px solid #ddd8c4;
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+    }
+    .action-bar-btn {
+        display: flex; align-items: center; justify-content: center; gap: 7px;
+        min-height: 46px; border-radius: 8px; border: 2px solid var(--green-dark);
+        color: var(--green-dark); background: var(--white);
+        font-family: var(--font-display); font-weight: 600; font-size: 0.95rem;
+        text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .action-bar-btn:hover { color: var(--green-dark); background: var(--cream); }
+    .action-bar-btn--call { background: var(--red); border-color: var(--red); color: var(--white); }
+    .action-bar-btn--call:hover { background: var(--red-dark); border-color: var(--red-dark); color: var(--white); }
+    .action-bar-btn:focus-visible { outline: 3px solid var(--green-dark); outline-offset: 2px; }
+    /* Room under the footer so the bar never covers its last line. */
+    body.has-action-bar { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+}
+@media print { .action-bar { display: none !important; } body.has-action-bar { padding-bottom: 0; } }
 
 .mobile-menu-toggle { display: none; flex-direction: column; gap: 4px; padding: 8px; }
 .mobile-menu-toggle span { width: 24px; height: 3px; background: var(--green-dark); border-radius: 2px; transition: all 0.3s; }
@@ -429,9 +458,15 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
        phone/email/directions icons (each a >=24px tap target). */
     .social-icons a[href*="facebook.com"],
     .social-icons a[href*="instagram.com"] { display: none; }
-    
-    /* Very compact DoorDash button - just logo + text */
-    .header-actions .doordash-btn { min-height: 36px; padding: 6px 10px; font-size: 0.72rem; white-space: nowrap; gap: 4px; }
+    /* op #1989: email is a footer and contact-page action, not a header one on
+       a phone; and where the bottom action bar is on screen, Call and
+       Directions live there as labelled buttons, so the header keeps only the
+       logo, DoorDash and the menu toggle. */
+    .social-icons a[href^="mailto:"] { display: none; }
+    body.has-action-bar .social-icons { display: none; }
+
+    /* Compact outlined DoorDash button: logo + text */
+    .header-actions .doordash-btn { min-height: 36px; padding: 5px 10px; font-size: 0.75rem; white-space: nowrap; gap: 5px; border-width: 1.5px; }
     .doordash-btn svg { width: 11px; height: 11px; }
     
     /* Navigation - drops below as overlay */

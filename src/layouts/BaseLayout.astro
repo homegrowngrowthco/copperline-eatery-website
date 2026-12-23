@@ -14,6 +14,7 @@ import merriweather400 from '@fontsource/merriweather/files/merriweather-latin-4
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
+import MobileActionBar from '../components/MobileActionBar.astro';
 import JsonLd from '../components/JsonLd.astro';
 import { SITE_URL } from '../data/restaurant';
 
@@ -52,6 +53,10 @@ const {
   hideNavCanonical = false,
   bodyClass,
 } = Astro.props;
+
+// The phone action bar (Call, Directions, Menu) is left off the quote builder,
+// which pins its own running-total bar to the same edge.
+const showActionBar = !Astro.url.pathname.replace(/\.html$/, '').startsWith('/catering/quote');
 ---
 
 <!DOCTYPE html>
@@ -142,10 +147,11 @@ const {
   <link rel="preload" as="font" type="font/woff2" href={oswald600} crossorigin="anonymous" />
   <link rel="preload" as="font" type="font/woff2" href={merriweather400} crossorigin="anonymous" />
 </head>
-<body class={bodyClass}>
+<body class:list={[bodyClass, { 'has-action-bar': showActionBar }]}>
   <Nav />
   <slot />
   <Footer />
+  {showActionBar && <MobileActionBar />}
   <script>
     import '../scripts/main.ts';
   </script>
