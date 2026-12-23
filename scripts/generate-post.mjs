@@ -199,7 +199,9 @@ Main event (researched; these fields are everything you know about it):
 ${JSON.stringify(e, null, 2)}
 ${also ? `Also happening that week (one short line each at most, or leave out):\n${also}` : ''}
 
-Tell neighbors what is happening, when and where, in plain words, and how a breakfast or lunch at the diner fits around it (for example before a morning race or parade, or after a museum visit), using only the diner's real hours and menu. Link the event's source page in the sentence that names the event, as a Markdown link, so readers can check details. Say nothing about the event beyond its fields above.`;
+Tell neighbors what is happening, when and where, in plain words, and how a breakfast or lunch at the diner fits around it (for example before a morning race or parade, or after a museum visit), using only the diner's real hours and menu. Link the event's source page in the sentence that names the event, as a Markdown link, so readers can check details. Say nothing about the event beyond its fields above.
+The post goes live at least four weeks before the event starts, so write for people planning ahead: give the event's full date (weekday, month and day) and never say "this week" or "this weekend".
+Give at most one clock time for the event. If it has several sessions or times, say so in words and point to the linked page for the schedule; never list the times.`;
   }
   if (item.kind === 'customer-question') {
     return `POST TYPE: answer to a customer question. The post goes live on Monday ${item.pubDate}.

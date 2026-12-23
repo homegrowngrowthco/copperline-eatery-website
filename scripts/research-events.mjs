@@ -14,6 +14,7 @@
 //        re-runs the date-window check on a saved file)
 import { writeFileSync, readFileSync } from 'node:fs';
 import { ask, lastJson } from './lib/claude.mjs';
+import { eventWindow, LEAD_DAYS } from './lib/event-lead.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).map((a) => {
@@ -29,22 +30,19 @@ export const TOWNS = [
   'Enfield CT', 'Suffield CT', 'Somers CT',
 ];
 
-// The window a month's posts can point at: the target month plus the first
-// week of the next one (a post dated the last Monday can mention an event a
-// few days later).
+// The window a month's posts can point at (op #1986, Ian 2026-12-23: posts go
+// live at least 4 weeks before a dated event): events that START between the
+// first Monday + 28 days and the last Monday + 41 days. For 2027-01 that is
+// 2027-02-01 to 2027-03-07. The rule is lib/event-lead.mjs, shared with the planner.
 export function monthWindow(month) {
-  const [y, m] = month.split('-').map(Number);
-  const start = new Date(Date.UTC(y, m - 1, 1));
-  const end = new Date(Date.UTC(y, m, 7));
-  return { start, end };
+  return eventWindow(month);
 }
 
 export function inWindow(ev, month) {
   const { start, end } = monthWindow(month);
   const s = new Date(`${ev.startDate}T00:00:00Z`);
-  const e = new Date(`${ev.endDate || ev.startDate}T00:00:00Z`);
-  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return false;
-  return e >= start && s <= end;
+  if (Number.isNaN(s.getTime())) return false;
+  return s >= start && s <= end;
 }
 
 // Same page, written two ways: ignore protocol, "www.", query, hash, trailing slash and case.
@@ -72,7 +70,7 @@ async function main() {
   const { start, end } = monthWindow(month);
   const span = `${start.toISOString().slice(0, 10)} to ${end.toISOString().slice(0, 10)}`;
 
-  const system = `You research local events for the blog of The Copperline Eatery, a family-owned breakfast and lunch diner at 409 Broadway, Chicopee, MA 01020 (open Monday to Friday 6 a.m. to 2 p.m., Saturday 6 a.m. to 1:30 p.m., Sunday 7 a.m. to 1 p.m.). The posts help local people plan their week, so the events must be real and their dates exact.
+  const system = `You research local events for the blog of The Copperline Eatery, a family-owned breakfast and lunch diner at 409 Broadway, Chicopee, MA 01020 (open Monday to Friday 6 a.m. to 2 p.m., Saturday 6 a.m. to 1:30 p.m., Sunday 7 a.m. to 1 p.m.). The posts go live at least ${LEAD_DAYS / 7} weeks before each event so local people can plan ahead, so the events must be real, already announced with a date, and their dates exact.
 
 Rules:
 - Only list an event if a page you actually read states its date for ${start.getUTCFullYear()} (the organizer's page first, then a dated news or city calendar listing). If a page only shows a past year's date, leave the event out. Never infer a date from earlier years.
@@ -81,7 +79,7 @@ Rules:
 - Community events people actually go to: parades, road races and fun runs, fairs and festivals, farmers and holiday markets, museum and library events, school and city events, sports at local venues, seasonal attractions. No bars, no paid promotions, no national chains.
 - Copy names, dates, times and venues exactly as the source states them. If the source does not give a time, leave startTime empty.`;
 
-  const user = `Find 8 to 15 events dated between ${span}. Search widely (city calendars for Chicopee, Springfield, Holyoke, Westfield, Northampton, Amherst; Springfield Museums; Eastern States Exposition; MassMutual Center; local race calendars; MassLive and Western Mass News event listings).
+  const user = `Find 8 to 15 events that START between ${span} (an event that began before ${start.toISOString().slice(0, 10)} does not count). Search widely (city calendars for Chicopee, Springfield, Holyoke, Westfield, Northampton, Amherst; Springfield Museums; Eastern States Exposition; MassMutual Center; local race calendars; MassLive and Western Mass News event listings).
 
 When you are done, end your reply with a single JSON object and nothing after it:
 {"events": [{"name": string, "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "startTime": string, "timeOfDay": "morning" | "daytime" | "evening" | "all-day" | "multi-day", "town": string, "venue": string, "summary": string (one plain sentence, only what the source says), "sourceUrls": [string] (the pages you read that state the date)}]}`;
@@ -111,7 +109,7 @@ When you are done, end your reply with a single JSON object and nothing after it
       continue;
     }
     if (!inWindow(ev, month)) {
-      dropped.push(`${ev.name}: dated ${ev.startDate} to ${ev.endDate}, outside ${span}`);
+      dropped.push(`${ev.name}: starts ${ev.startDate}, outside ${span}`);
       continue;
     }
     const slug = String(ev.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);

@@ -28,8 +28,10 @@ import {
   DESCRIPTION_MAX_CHARS,
 } from './lib/content-rules.mjs';
 import { hasDash } from './lib/dashes.mjs';
+import { hoursBlock, dinerMinutes } from './lib/hours-block.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const DINER_MINUTES = dinerMinutes(resolve(repoRoot, 'src/data/restaurant.ts'));
 const BLOG_DIR = resolve(repoRoot, 'src/content/blog');
 const CANONICAL_PHONE_DIGITS = '4135948332';
 const CANONICAL_STREET = '409 Broadway';
@@ -199,10 +201,10 @@ function checkPost(filePath, menuItems) {
   // so the four legacy posts (which all end on an hours block) still pass.
   const pubDate = fm.pubDate ? new Date(fm.pubDate) : null;
   if (pubDate && pubDate >= REDESIGN_RULES_FROM) {
-    const timeMentions = body.match(/\b\d{1,2}(?::\d{2})?\s*(?:a\.m\.|p\.m\.|am\b|pm\b)/gi) ?? [];
-    if (/\bmonday\s+(?:through|to|-)\s+friday\b/i.test(body) || timeMentions.length >= 4) {
-      errors.push(`${fileLabel}: reads like an hours block (${timeMentions.length} clock times${/monday\s+(?:through|to|-)\s+friday/i.test(body) ? ', "Monday through Friday"' : ''}); mention one time inline only where the topic needs it`);
-    }
+    // op #1986: counts the diner's own hours; an event post's own times only warn (scripts/lib/hours-block.mjs).
+    const hb = hoursBlock(body, { diner: DINER_MINUTES, isEvent: fm.kind === 'local-event' });
+    if (hb.error) errors.push(`${fileLabel}: ${hb.error}`);
+    if (hb.warning) warnings.push(`${fileLabel}: ${hb.warning}`);
     const streetCount = (body.match(/409 Broadway/gi) ?? []).length;
     if (streetCount > 1) errors.push(`${fileLabel}: the street address appears ${streetCount} times (max 1)`);
     const phoneCount = phoneMatches.filter((m) => m.replace(/\D/g, '') === CANONICAL_PHONE_DIGITS).length;
