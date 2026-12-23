@@ -6,6 +6,12 @@ Merged from CLAUDE.md `## Session Log` + STATUS.md `### Session N` entries on 20
 
 ---
 
+### Op #1988 - 2026-12-23 - PR 62 merged and live: all 11 Dependabot alerts closed
+**Shipped:** PR 62 squash-merged on Ian's go (`655865b`). vite 8.3.6 to 8.4.5 (alert 37, critical, dev server RCE) and semver 7.8.5 to 7.8.6 (alert 38): lockfile only, inside their parents' ranges. domutils 3.2.2 to 4.1.2 (alerts 39 to 44) and css-what 7.0.0 to 8.1.0 (alerts 34 to 36) through `overrides` in package.json (svgo gets css-select ^7), because svgo 4.1.0, the newest, still pins css-select ^6 and no patched domutils 3.x or css-what 7.x exists. **Drop the override once svgo moves to css-select 7.**
+**Reach:** none of the four ship. An esbuild metafile check of the four functions shows 0 of the 4 packages in any bundle (the same check finds @netlify/blobs and postmark). svgo runs only when astro.config sets `svgoOptimizer`, which this site does not, and the repo has no SVG files.
+**Verify:** build, qa:functions, qa:intake (20), qa:social (27) and qa:blog-engine all passed after each of the 3 steps; `npm audit` reports 0; the built site matches master across all 74 text files apart from the main script's hash (the new bundler inlines a function used once). Deploy run 51393571848 succeeded; the live home page serves the new script (`C5fKbCp_`); Dependabot reads all 11 fixed and 0 open.
+**Revert:** `git revert 655865b762e05e1495dd008b0034dc2c68238f92` on master through a pull request (redeploys the previous dependency set).
+
 ### Op #1986 - 2026-12-23 - blog key replaced; Jan 25 post merged; event posts 4 weeks ahead; event-aware hours check
 **Key:** the `ANTHROPIC_API_KEY` repo secret (blog draft step only) was refused on 2026-12-20 (401). Ian set a new key `copperlineeatery-website-blog` (secret updated 16:08 UTC); run 51378183069 used it. The Netlify specials key `copperlineeatery-website-specials` is separate and was never affected.
 **Jan 25 post:** PR 58 edited with Ian's answers on claude-projects-ops #524 (DoorDash has the full menu, not the specials board; the Kids' Breakfast price given for takeout only) and squash-merged (`019d4c5`); deploy run 51381575752 success; the post stays hidden until 2027-01-25. Revert: `git revert 019d4c5b5b02ace5d1835b40aafdb5c49dc69279` through a pull request.
