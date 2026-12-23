@@ -44,5 +44,13 @@
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
     "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "svgo": {
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0"
+    },
+    "domutils": "^4.1.0",
+    "css-what": "^8.1.0"
   }
 }
