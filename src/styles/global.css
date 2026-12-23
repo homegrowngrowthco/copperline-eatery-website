@@ -1567,6 +1567,41 @@ body.quote-bar-on { padding-bottom: 72px; }
     .how-it-works { grid-template-columns: 1fr; }
 }
 
+/* /catering (op #1989): plain ruled lists instead of rows of identical
+   cards. Each group is a row: its name on the left, the items in two
+   columns on the right; phones stack the name over the items. */
+.catering-plain .catering-options { display: block; margin: 22px 0 0; border-top: 2px solid var(--green-dark); }
+.catering-plain .catering-option-card { display: grid; grid-template-columns: 210px 1fr; gap: 6px 24px; background: none; box-shadow: none; border: 0; border-bottom: 1px solid #e3dfcc; border-radius: 0; padding: 16px 0; }
+.catering-plain .catering-option-card h3 { font-size: 1rem; color: var(--green-dark); letter-spacing: 0.03em; margin: 2px 0 0; }
+.catering-plain .catering-option-card ul { columns: 2; column-gap: 28px; }
+.catering-plain .catering-option-card li { padding: 3px 0; border: 0; color: var(--black); font-size: 0.95rem; break-inside: avoid; }
+.catering-plain .catering-option-card li:before { content: none; }
+.catering-plain .catering-menus-note { margin-top: 16px; }
+/* How it works as one line of three short text steps, not three cards. */
+.how-it-works--compact { gap: 28px; margin-top: 18px; padding: 16px 0; border-top: 1px solid #e3dfcc; border-bottom: 1px solid #e3dfcc; }
+.how-it-works--compact .how-step { background: none; box-shadow: none; border: 0; border-radius: 0; padding: 0; }
+.how-it-works--compact .how-step-head { gap: 6px; margin-bottom: 4px; }
+.how-it-works--compact .how-step-num { width: auto; height: auto; background: none; border-radius: 0; color: var(--red); font-size: 1.05rem; }
+.how-it-works--compact .how-step-num::after { content: "."; }
+/* Where we cater: a compact columned index of town links, low on the page. */
+.town-index { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px 32px; margin-top: 10px; }
+.town-index .service-area-county { font-size: 0.95rem; margin: 10px 0 6px; padding-bottom: 6px; border-bottom: 1px solid #e3dfcc; }
+.town-index-list { list-style: none; padding: 0; margin: 0; }
+.town-index-group--wide .town-index-list { columns: 2; column-gap: 32px; }
+.town-index-list li { padding: 3px 0; break-inside: avoid; }
+.town-index-list a { color: var(--green-dark); font-size: 0.95rem; text-decoration: underline; text-decoration-color: #c9c3ab; text-underline-offset: 3px; }
+.town-index-list a:hover { color: var(--red); text-decoration-color: currentColor; }
+.town-index-all { margin: 14px 0 0; font-weight: 700; }
+.town-index-all a { text-decoration: underline; }
+@media (max-width: 760px) {
+    .catering-plain .catering-option-card { grid-template-columns: 1fr; padding: 14px 0; }
+    .catering-plain .catering-option-card ul { columns: 1; }
+    .catering-plain .catering-options--short .catering-option-card ul { columns: 2; column-gap: 18px; }
+    .how-it-works--compact { gap: 14px; }
+    .town-index { grid-template-columns: 1fr 1fr; gap: 4px 20px; }
+    .town-index-group--wide { grid-column: 1 / -1; }
+}
+
 @media (max-width: 760px) {
     .town-hero { grid-template-columns: 1fr; gap: 20px; }
     .town-photo { order: -1; }
