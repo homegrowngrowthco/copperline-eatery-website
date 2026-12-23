@@ -720,6 +720,21 @@ function initMenuTabs() {
   const pageSubheader = document.querySelector<HTMLElement>('.page-header p');
   const mainNav = document.getElementById('mainNav');
 
+  // Arriving on /menu#specials (or #lunch, #catering) the browser focuses the
+  // tabindex=0 panel the hash names and draws its focus ring round the whole
+  // panel, which reads as a black frame (op #1989). Until the visitor has
+  // used the keyboard, a panel that receives focus gives it up again; once
+  // they press a key, the ring shows as normal for keyboard users.
+  let keyboardUsed = false;
+  document.addEventListener('keydown', () => { keyboardUsed = true; }, { once: true });
+  const dropPointerFocus = () => {
+    const el = document.activeElement;
+    if (!keyboardUsed && el instanceof HTMLElement && el.classList.contains('menu-panel-page')) el.blur();
+  };
+  panels.forEach((p) => p.addEventListener('focus', dropPointerFocus));
+  dropPointerFocus();
+  window.addEventListener('load', dropPointerFocus, { once: true });
+
   tabs.forEach((tab) => {
     tab.addEventListener('click', (e) => {
       e.preventDefault();

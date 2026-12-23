@@ -67,8 +67,24 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
     .action-bar-btn:focus-visible { outline: 3px solid var(--green-dark); outline-offset: 2px; }
     /* Room under the footer so the bar never covers its last line. */
     body.has-action-bar { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+    .action-bar-btn span { white-space: nowrap; }
+}
+/* Narrow phones (360px class): keep all three labels on one line. */
+@media (max-width: 380px) {
+    .action-bar { gap: 6px; padding-left: 8px; padding-right: 8px; }
+    .action-bar-btn { gap: 4px; padding: 0 3px; font-size: 0.84rem; letter-spacing: 0; }
+    .action-bar-btn svg { width: 15px; height: 15px; }
 }
 @media print { .action-bar { display: none !important; } body.has-action-bar { padding-bottom: 0; } }
+/* Home button row: where the action bar shows, Call and Directions are
+   already on screen, so the row offers specials and DoorDash instead. */
+.cta-buttons .cta-phone-only { display: none; }
+@media (max-width: 768px) {
+    .cta-buttons .cta-phone-only { display: inline-flex; }
+    .cta-buttons .cta-wide-only { display: none; }
+}
+/* A phone number never breaks across lines. */
+a[href^="tel:"] { white-space: nowrap; }
 
 .nav-drawer-foot, .nav-backdrop { display: none; }
 .mobile-menu-toggle { display: none; flex-direction: column; gap: 4px; padding: 8px; }
@@ -1616,6 +1632,17 @@ body.quote-bar-on { padding-bottom: 72px; }
     .town-index { grid-template-columns: 1fr 1fr; gap: 4px 20px; }
     .town-index-group--wide { grid-column: 1 / -1; }
 }
+/* Most phones: the event names read better one per line than squeezed into
+   two narrow columns. */
+@media (max-width: 420px) {
+    .catering-plain .catering-options--short .catering-option-card ul { columns: 1; }
+}
+/* Inside the /menu Daily Specials panel the panel is already the frame, so
+   the list drops its own card chrome. */
+#specials .specials-list { background: none; border: 0; border-radius: 0; padding: 0; }
+@media (max-width: 640px) {
+    .menu-tab .tab-wide { display: none; }
+}
 
 @media (max-width: 760px) {
     .town-hero { grid-template-columns: 1fr; gap: 20px; }
@@ -1630,7 +1657,7 @@ body.quote-bar-on { padding-bottom: 72px; }
        rows. The full rail stays above 640px. */
     .quote-form.js-on .quote-progress { display: block; position: relative; margin-bottom: 22px; padding-bottom: 10px; border-bottom: 3px solid #e5e5e5; }
     .quote-progress li { display: none; }
-    .quote-progress li.active { display: flex; gap: 6px; border: 0; padding: 0; font-size: 0.92rem; color: var(--green-dark); }
+    .quote-progress li.active { display: flex; gap: 0.28em; border: 0; padding: 0; font-size: 0.92rem; color: var(--green-dark); }
     .quote-progress li.active span { display: block; width: auto; height: auto; border-radius: 0; background: none; color: var(--gray); font-size: 0.92rem; }
     .quote-progress li.active span::before { content: "Step "; }
     .quote-progress li.active span::after { content: " of 5:"; }

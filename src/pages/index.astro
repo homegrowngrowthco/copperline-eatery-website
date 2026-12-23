@@ -109,8 +109,12 @@ const websiteSchema = {
       <div class="container">
         <div class="cta-buttons">
           <a href="/menu" class="btn btn-primary">View Our Menu</a>
-          <a href="tel:+14135948332" class="btn btn-secondary">Call to Order</a>
-          <a href={MAPS_DIRECTIONS_URL} target="_blank" rel="noopener" class="btn btn-secondary">Directions</a>
+          {/* Phones get Call and Directions from the bottom action bar, so this
+              row carries specials and DoorDash there, Call and Directions above 768px. */}
+          <a href="/specials" class="btn btn-secondary cta-phone-only">Today's Specials</a>
+          <a href={DOORDASH_URL} target="_blank" rel="noopener" class="btn btn-secondary cta-phone-only">Order on DoorDash</a>
+          <a href="tel:+14135948332" class="btn btn-secondary cta-wide-only">Call to Order</a>
+          <a href={MAPS_DIRECTIONS_URL} target="_blank" rel="noopener" class="btn btn-secondary cta-wide-only">Directions</a>
         </div>
 
         <div class="home-grid">
