@@ -1,0 +1,124 @@
+Direction A: photo-led neighbourhood spot (op #1992, 2026-12-23, after the fix round, the polish pass and the last pass)
+
+FILES
+index.html, menu.html, styles.css, main.js (43 lines: close the phone navigation on Escape, show where
+you are in the menu jump list), fonts/ (1 woff2 file and its licence),
+NOTES.txt. Both pages work with scripts off (the phone navigation is a details element).
+Generator (kept): C:\Users\Ian\AppData\Local\Temp\claude\s\088202260929\scratchpad\dir-a\gen.cjs
+Check and screenshot script: C:\Users\Ian\AppData\Local\Temp\claude\s\088202260929\scratchpad\dir-a\shoot.cjs
+
+THE IDEA
+The first screen is one plate (pancakes and bacon), the h1, the three lines of opening hours set large, and
+one red button to the menu. After that the photos do the work: three dishes with real prices, the chalkboard
+beside its typed list, two small photos (a booth, an omelet plate) with one paragraph of plain facts, a ruled
+list for the four ways to get the food, two quotations, and a visit block with the counter and grill.
+
+FONT (one family, SIL OFL, self-hosted, latin subset)
+Libre Franklin, variable weight. An open version of Franklin Gothic, the plain American face of diner menus
+and price lists. Headings are weight 850 with 1.06 leading and tracking of -0.02em (-0.03em on the h1); text
+is 400; names of dishes are 650. All prices use lining tabular figures.
+
+PALETTE
+#FCFAF6 page (barely warm white)
+#F2EDE4 one quiet band, behind the four ways list
+#1E1713 ink: text, rules, every link underline and the house favorite square
+#5A4E45 soft ink: quiet text and the (v) mark
+#221A15 griddle: the two dark sections (specials, visit)
+#FBF7EF and #CBBFAF text and quiet text on the dark sections
+#DDD5C8 and #4A3D33 hairline rules on light and dark
+#C1121F the logo red, used for the primary button and nothing else (#9A0E18 on hover)
+
+TYPE SCALE (six sizes per width, custom properties --t-1 to --t-6)
+Under 900: 15, 17, 20, 24, 30, 34 px
+900 to 1199: 15, 17, 21, 28, 36, 44 px
+1200 and up: 15, 17, 21, 28, 40, 56 px
+Spacing scale --s-1 to --s-9: 4, 8, 12, 16, 24, 32, 48, 72, 112 px. Headings are sentence case throughout.
+
+BUTTONS AND LABELS
+Home: the primary is "See the menu", on the first screen and once more under the three dishes (the same
+label both times). Everything else on Home is an underlined text link. Menu: the primary is "Call for
+takeout", at the top and in the visit block. The secondary (outlined) style is used twice: Call in the phone
+navigation panel and Build a catering quote in the catering part of the menu.
+
+PHOTOS IN USE
+Home: pancakes-bacon (hero), hash-and-eggs, eggs-benedict-tall, french-toast, specials-board, booth (cropped
+below the window), omelette-bacon-plate, counter (visit block). No photo repeats on the page.
+Menu: omelette-bacon-plate (top of the page from 700 px; on phones the same photo sits under the first
+section instead, so the file is in the HTML twice and one copy is hidden at any width), eggs-benedict-tall,
+french-toast, omelette-hashbrowns, club-sandwich, table-spread, hash-and-eggs, counter (visit block).
+Not used any more: breakfast-plate (newspaper), eggs-benedict (knife across the plate), coffee (a diner's
+arm), hot-sauce-shelf, counter-coffee, eggs-benedict-wide.
+
+WHAT THE FIX ROUND CHANGED
+One family (the serif heading face and its licence are deleted); white page and ink underlines; hero swapped
+to pancakes-bacon with fetchpriority="high"; one price rule (17 px, weight 500, lining tabular figures); two
+tidy columns for the phone jump list; reviews without a photo; one facts paragraph under "Family owned since
+1993"; one label for the menu button; two-column layouts from 700 px.
+
+WHAT THE POLISH PASS CHANGED
+1. Visit block: the fried egg close-up is gone. It is the counter and grill (counter.webp) on both pages. The
+   room band on Home became the booth and coffee pair, so no photo repeats.
+2. Eggs Benedict is eggs-benedict-tall.webp on Home and on the Menu, never wider than 376 px, with both eggs
+   whole in each crop (14:15 on Home, square in the menu strip).
+3. The hot sauce shelf is off the menu page. Both menu strips are three square photos (two on phones).
+4. Menu marks: a small filled square hangs in the margin before a house favorite, and a small "(v)" follows a
+   vegetarian dish; the legend says so. Names wrap at the row width (the mark no longer drags a word down).
+5. "What people come in for": one row of three dishes from 1024 px (columns 5 : 3.5 : 5, photos one height);
+   at 700 to 1023 the hash runs across (photo beside its text) and the other two share the row below at one
+   height; the closing sentence and button span the full width under a rule at every width.
+6. Phone reviews: the lead quote is 20 px at weight 700 and its opening mark is inside the margin (the mark
+   hangs only from 900 px, where the margin is 48 px or more).
+7. Menu on phones: no photo at the top, the lead is one sentence, the two links share a line, so the first
+   screen ends with the Breakfast section list and the items start right after. One tap on Lunch in the sticky
+   bar puts the Lunch section list directly under the bar (checked: list top at 131 px of an 844 px screen).
+Also fixed on the way: at 1024 the h1 fell to five lines and "6 am to 1:30 pm" ran 12 px past its rule
+(the text column is 16 px wider now); at 768 the facts sit in two columns under the photo pair.
+
+WHAT THE LAST PASS CHANGED
+1. Dishes row: the cards in a row are one height and each "Find it on the menu" sits at the foot of its card,
+   so the three links are on one line.
+2. The link under the specials list reads "Past specials boards".
+3. The coffee photo is gone from both pages. Beside "Family owned since 1993" the pair is the booth and the
+   omelet plate; the second menu strip is club sandwich, table spread, hash and eggs.
+4. Hours: all three rows are the same ink and weight everywhere. Today is not marked at all, with or without
+   scripts (the script that marked it is deleted).
+5. Menu lists are set in 14 px, so the house favorite square sits on the text column's left edge.
+6. The sandwich table is two tables: stacked they read as one list, and from 1280 px they sit side by side
+   like the other lists.
+7. Lamps: the counter photo in the visit block is cropped to its left 876 px, which leaves out the big lamp
+   that the photo's own right edge cuts (the two small lamps over the grill are whole). The board photo is
+   cropped at its own frame, so the lamp cord and the window lettering to its right are out.
+
+FINAL COUNTS (round 8, from shoot.cjs, log in scratch shots\r8-run.log)
+Home 390:  first-screen button-like controls 1 (See the menu); font sizes 6; centred p 0; uppercase 0;
+           upscaled images 0; overflow 0; screens with two primaries or two controls to one place 0;
+           tap targets under 44 px 0.
+Home 768, 1024, 1440: first-screen controls 1; font sizes 6; centred p 0; uppercase 0; upscaled 0; overflow 0.
+Menu 390:  first-screen controls 1 (Call for takeout); font sizes 6; centred p 0; uppercase 0; upscaled 0;
+           overflow 0; screens with two primaries or duplicates 0; tap targets under 44 px 0; jump list
+           labels that wrap 0; marks alone on a line 0.
+Menu 768, 1024, 1440: first-screen controls 1; font sizes 6; centred p 0; uppercase 0; upscaled 0; overflow 0.
+Price styles found: 1 (11 prices on Home, 169 on the menu). Font families found: 1.
+Overflow at 360 px: 0 on both pages. Menu items rendered: 162 of 162 in 25 sections.
+Requests to other hosts: 0. Phone navigation with scripts off: opens.
+Forbidden dashes in the folder: 0 (the search was proven on a known positive).
+Headline wraps looked at on the screenshots at 390, 768, 1024 and 1440: the Home h1 is four lines at each.
+
+KNOWN WEAK POINTS (honest list)
+1. The hero is a tight crop of a phone photo. It holds up at 1440 but it is one plate, close.
+2. The Benedict photo has a strip of a printed paper placemat at its left edge and a fork at the top. It is a
+   376 px file, so its column is narrow on desktop (229 px at 1024) and its text runs to six lines there.
+3. The booth photo is a 376 px file, so the pair beside "Family owned since 1993" is small on wide screens
+   (363 px each at 1440, 258 px at 1024).
+4. On desktop the header link Menu and the red button both go to the menu on the first screen. The phone first
+   screen has no such pair (the phone rule is met).
+5. Dish prices on Home are 17 px beside 21 to 28 px heavy names. That is the cost of one price style.
+6. On the menu at 1280 and up, a section with one item (Eggs Benedict, Breakfast wrap, Children's menu) leaves
+   the right column empty.
+7. Sandwiches are shown as one row per filling with a Sandwich price and a Grinder price (17 rows for 29
+   items). Every price is there, but "Tuna Grinder" and so on no longer appear as separate lines.
+8. 101 of 157 item descriptions were left out because they only repeat the name or the section note (the list
+   is in scratch desc-report.txt).
+9. The board photo shows the two misspelt names; the typed list beside it has them corrected, as briefed.
+10. On the phone menu the first item row starts just under the first screen (the screen ends with the
+    Breakfast section list). Between 800 and 1023 px the layouts were not looked at, only 768 and 1024.

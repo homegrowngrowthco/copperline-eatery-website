@@ -1,0 +1,19 @@
+Photos for the op #1992 design drafts. Source: copperline-eatery/Pictures (2026-07-09). Food and room only, no recognisable faces (Ian, 2026-12-23).
+A file under 600 px wide is for small slots only (never wider than its own pixels on a phone).
+
+breakfast-plate.webp	1200x1125	148 KB	from Food/breakfast_01_20260709.jpg
+omelette-bacon-plate.webp	672x506	57 KB	from Food/breakfast_02_20260709.jpg
+eggs-benedict.webp	672x492	50 KB	from Food/eggsbenedict_03_20260709.jpg
+eggs-benedict-wide.webp	580x250	23 KB	from Food/eggsbenedict_02_20260709.jpg
+eggs-benedict-tall.webp	376x504	42 KB	from Food/eggsbenedict_04_20260709.jpg
+french-toast.webp	676x504	83 KB	from Food/frenchtoast_03_20260709.jpg
+hash-and-eggs.webp	674x484	53 KB	from Food/hash_01_20260709.jpg
+pancakes-bacon.webp	1200x1200	312 KB	from Food/pancakes_01_20260709.jpg
+club-sandwich.webp	528x394	46 KB	from Food/sandwich_01_20260709.jpg
+omelette-hashbrowns.webp	348x348	26 KB	from Food/omelette_01_20260709.jpg
+table-spread.webp	376x448	42 KB	from Food/table_01_20260709.jpg
+coffee.webp	380x502	33 KB	from Food/coffee_01_20260709.jpg
+hot-sauce-shelf.webp	284x436	25 KB	from Food/hotsauce_01_20260709.jpg
+counter.webp	1200x1125	109 KB	from Restaurant/grill_01_20260709.jpg
+booth.webp	376x500	25 KB	from Restaurant/interior_01_20260709.jpg
+counter-coffee.webp	378x502	29 KB	from Restaurant/grill_04_20260709.jpg

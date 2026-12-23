@@ -1,0 +1,78 @@
+The Copperline Eatery, design direction C: clean and minimal, split screen
+Fourth and last pass, 2026-12-23. Draft only: noindex, not linked from the live site.
+
+FILES
+index.html      Home
+menu.html       Menu (generated from src/data/menuData.json: 25 sections, 162 priced items, every price checked by count)
+styles.css      one stylesheet for both pages
+main.js         small and optional: closes the panels, underlines the current menu section
+fonts/          overpass-latin-wght-normal.woff2 (one variable file, 39 KB) and its licence, OFL-Overpass.txt
+Photos come from ../img/ and are never shown wider than their own pixels.
+The generator and the check scripts are kept outside the repo, in the session scratch folder.
+
+THE IDEA
+One colour field, one typeface, one red button.
+On a wide screen the page is split: a panel in the field colour stays in place on the left with the logo
+on a white strip and the page heading at the top. The right side scrolls.
+Under 1000 px the panel stacks on top and becomes the first screen.
+Home panel: about a third of the width (32 percent, 360 px at least), set like a poster: the heading at
+the top, and at the foot, over a thin rule, the hours, the address, the phone number and the red button.
+Menu panel: 38 percent, holds the heading, the call button and the index of all 25 sections.
+
+TYPEFACE
+Overpass, one family, self hosted, SIL Open Font Licence. It is drawn from the lettering of American
+highway signs, which suits a roadside breakfast place better than a text serif.
+Weights: 800 headings, 700 dish names and the button, 500 prices, 400 text. No italic, no second family.
+
+COLOUR
+#ffffff  paper
+#f3d286  the field: the butter yellow of the vintage sign above the counter (the sign's ground samples
+         between #c39e67 and #d3b780 in the photo; this is the same hue, lighter)
+#c9a24a  a hairline on the field
+#1c1813  ink, a warm black (about 12 to 1 on the field, 17 to 1 on white)
+#5a534a  soft ink for notes and descriptions, on white only (about 7.5 to 1)
+#ddd8cf  hairlines between rows
+#c1121f  the logo red, used only for the one button (white on it 6.2 to 1; the button against the field 4.3 to 1)
+#9b0e18  the button on hover
+
+TYPE SCALE (five sizes, as custom properties)
+15 px            notes, descriptions, the (v) mark
+17 px (18 wide)  body, dish names, prices, the four ways to order
+20 px (22 wide)  menu section names
+24 px (30 wide)  section headings, the quotation
+32 to 48 px      the page heading (Home panel 28 to 44 on wide screens)
+Spacing scale: 8, 16, 24, 40, 64, 96, 144.
+
+WHAT CHANGED IN THE LAST PASS
+1. Specials: the heading and the typed list are top aligned with the board photo at every width where
+   they sit side by side (768 and up); the special layout for 1000 to 1149 px is gone.
+2. Menu marks moved away from the price: a dot hangs in the margin before a popular dish, a small grey
+   (v) follows a vegetarian dish name. The one line legend stays at the top of the menu.
+3. One wording for the way to the menu: "See the menu". The caption links say where they go
+   ("Omelets on the menu", "Hash on the menu") and jump to their own sections. The link under the
+   popular plates is hidden on wide screens, where the panel button is always in view.
+4. Footer: the six links sit in two rows of three on a phone, one row from 720 px.
+5. The four service lines are at body size under the heading "Ways to order".
+6. Benedict photo cropped to the plate (the paper menu and the second plate are out), shown at 346 px
+   or less of its 376. Counter photo recropped to the beam, the sign, the grill and the counter top:
+   the lamp, the stools and the high chair are out.
+7. Home panel on wide screens: poster layout, the space sits in the middle (see The idea).
+8. Hours: all rows the same weight, no unlabelled bold row.
+
+CHECK (Playwright, 390, 360, 768, 1024, 1280, 1440 and 1920 wide, both pages)
+First screen button like controls: 1 on each page (Home "See the menu", Menu "Call (413) 594-8332").  [pii-scan: allow, the restaurant's public business number (PHONE_DISPLAY in src/data/restaurant.ts)]
+Font sizes per page per width: 5 or fewer. Centred paragraphs: 0. Uppercase text: 0.
+Photos wider than their pixels: 0. Sideways scroll: 0. Two primary buttons on one phone screen: 0.
+Two controls to one place on one screen at 390, 360 and 768: 0. Tap targets under 44 px at 390, 360 and 768: 0.
+Console errors: 0. Outside requests: 0. With scripts off both panels still open (they are details elements).
+Forbidden dashes in all files: 0. Exclamation marks: 0.
+
+WHAT IS STILL WEAK
+On a wide screen the Home panel never leaves, so the header link "Menu" sits beside the red "See the menu",
+and the panel's address and phone number are in view again when "Ways to order" scrolls past.
+The Menu index rows in the panel are 29 px high at 1024 by 768 and 38 px at 1440 by 900: fine for a
+mouse, small for a finger on a small landscape tablet.
+The two lead photos are phone pictures taken on two different tables (wood and granite), so the pair
+does not match in colour.
+A fork still crosses the top corner of the Benedict photo; it cannot be cropped out without losing the plate.
+The catering sections are long lists of dishes in small text.
