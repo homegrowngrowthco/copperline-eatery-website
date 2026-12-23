@@ -4,9 +4,9 @@ description: "Kids 7 to 12 can learn how animals hide in plain sight at the Spri
 pubDate: 2027-01-18
 kind: "local-event"
 image: "/blog/wild-creativity-can-you-camouflage-2027-02-16.jpg"
-imageAlt: "Springfield, Massachusetts   10969598295"
-imageCredit: "Dougtone, CC BY-SA 2.0"
-imageCreditUrl: "https://commons.wikimedia.org/wiki/File:Springfield,_Massachusetts_-_10969598295.jpg"
+imageAlt: "The Springfield Science Museum building on the Springfield Museums quadrangle"
+imageCredit: "Daderot, CC0"
+imageCreditUrl: "https://commons.wikimedia.org/wiki/File:Springfield_Science_Museum_-_DSC03500.JPG"
 dishRefs: ["Kids' Breakfast","Huck's Special","Copperline Special","Coffee (large)","Grilled Cheese","Hot Chocolate"]
 tags: ["local guide","springfield museums","kids","breakfast"]
 ---
@@ -16,7 +16,7 @@ On Tuesday, February 16, the Springfield Museums in Springfield are holding [Wil
 
 A morning class leaves time to sit down and eat first. We open at 6 a.m. on weekdays, so you can have a plate in front of everyone and still be on your way with room to spare.
 
-For guests under 12, the Kids' Breakfast is $7.50. Kids pick one egg and toast, two French toast, or two pancakes, with bacon, sausage, or ham, and milk or juice comes with it. Your 12-year-olds can order from the regular menu. The Huck's Special is two pancakes with two eggs for $7.25. Grown-ups might go for the Copperline Special ($12.25), which is three eggs, two pancakes, homefries and toast, with a Coffee (large) at $2.95.
+For guests under 12, the Kids' Breakfast is $7.50. Kids pick one egg and toast, two French toast, or two pancakes, with bacon, sausage, or ham, and milk or juice comes with it. Kids 12 and up order from the regular menu. The Huck's Special is two pancakes with two eggs for $7.25. Grown-ups might go for the Copperline Special ($12.25), which is three eggs, two pancakes, homefries and toast, with a large coffee ($2.95).
 
 We keep crayons and coloring sheets for kids at the table, so the drawing can start a little early.
 
