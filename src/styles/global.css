@@ -48,7 +48,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .action-bar { display: none; }
 @media (max-width: 768px) {
     .action-bar {
-        display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 8px;
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
         padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
         background: var(--white); border-top: 1px solid #ddd8c4;
@@ -56,10 +56,10 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
     }
     .action-bar-btn {
         display: flex; align-items: center; justify-content: center; gap: 7px;
-        min-height: 46px; border-radius: 8px; border: 2px solid var(--green-dark);
+        min-height: 46px; padding: 0 6px; border-radius: 8px; border: 2px solid var(--green-dark);
         color: var(--green-dark); background: var(--white);
-        font-family: var(--font-display); font-weight: 600; font-size: 0.95rem;
-        text-transform: uppercase; letter-spacing: 0.04em;
+        font-family: var(--font-display); font-weight: 600; font-size: 0.92rem;
+        text-transform: uppercase; letter-spacing: 0.02em;
     }
     .action-bar-btn:hover { color: var(--green-dark); background: var(--cream); }
     .action-bar-btn--call { background: var(--red); border-color: var(--red); color: var(--white); }
@@ -86,13 +86,31 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .home-grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 40px; margin-bottom: 40px; align-items: start; }
 
 .info-column { display: flex; flex-direction: column; gap: 15px; }
-.info-card-stacked { background: var(--white); padding: 18px; border-radius: 8px; display: flex; gap: 15px; align-items: flex-start; box-shadow: 0 2px 6px rgba(0,0,0,0.1); border-left: 4px solid var(--red); }
-.info-icon { font-size: 2rem; flex-shrink: 0; }
-.info-card-stacked h3, .info-card-heading { font-size: 1.1rem; color: var(--green-dark); margin-bottom: 6px; text-transform: uppercase; }
-.info-card-stacked p { font-size: 0.95rem; color: var(--gray); margin: 0; }
-.info-card-stacked a { font-weight: 700; }
+/* Home info (op #1989): flat panels with hairline rules, no shadows, no
+   emoji, no red left rule on every block. The first panel pairs the hours with
+   the real specials board photo so both sit in a phone's first screen. */
+.info-card-heading { font-size: 1.05rem; color: var(--green-dark); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.02em; }
+.home-now, .home-rows { background: var(--white); border: 1px solid #e3dfcc; border-radius: 8px; }
+.home-now { display: grid; grid-template-columns: 1fr 180px; gap: 18px; padding: 18px; align-items: start; }
+.home-hours { margin: 4px 0 10px; }
+.home-hours > div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px solid #efece0; }
+.home-hours > div:last-child { border-bottom: 0; }
+.home-hours dt { font-family: var(--font-display); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gray); padding-top: 2px; }
+.home-hours dd { margin: 0; font-size: 0.95rem; color: var(--black); font-variant-numeric: tabular-nums; }
+.home-now-addr { font-size: 0.88rem; color: var(--gray); margin: 0; }
+.home-board { display: block; color: var(--green-dark); }
+.home-board img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; }
+.home-board-caption { display: block; margin-top: 8px; font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.03em; line-height: 1.3; }
+.home-board-more { display: block; font-family: var(--font-body); font-weight: 700; font-size: 0.82rem; text-transform: none; letter-spacing: 0; color: var(--red); text-decoration: underline; }
+.home-board:hover .home-board-more { color: var(--red-dark); }
+.home-rows { padding: 0 18px; }
+.home-row { padding: 14px 0; border-bottom: 1px solid #efece0; }
+.home-row:last-child { border-bottom: 0; }
+.home-row .info-card-heading { font-size: 0.92rem; margin-bottom: 4px; }
+.home-row p { font-size: 0.95rem; color: var(--gray); margin: 0; }
+.home-row a { font-weight: 700; }
 
-.reviews-column { background: var(--white); padding: 30px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+.reviews-column { background: var(--white); padding: 30px; border-radius: 8px; border: 1px solid #e3dfcc; }
 .reviews-column h2 { font-size: 1.6rem; text-align: center; color: var(--green-dark); margin-bottom: 25px; text-transform: uppercase; }
 .reviews-carousel-home { position: relative; padding: 0 56px; }
 .reviews-wrapper { position: relative; overflow: hidden; min-height: 130px; }
@@ -437,6 +455,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
         gap: 6px;
         align-items: center;
         flex-shrink: 0;
+        margin-left: auto;
     }
     
     /* Menu toggle visible and positioned */
@@ -503,12 +522,17 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
     .hero-title { font-size: 1.3rem; }
     .hero-subtitle { font-size: 0.9rem; }
     
-    .home-content { padding: 30px 0; }
+    .home-content { padding: 20px 0 30px; }
+    .home-content .cta-buttons { margin-bottom: 18px; }
     .info-column { gap: 12px; }
-    .info-card-stacked { padding: 15px; gap: 12px; }
-    .info-icon { font-size: 1.7rem; }
-    .info-card-stacked h3, .info-card-heading { font-size: 1rem; }
-    .info-card-stacked p { font-size: 0.9rem; }
+    .home-now { grid-template-columns: 1fr 40%; gap: 14px; padding: 14px; }
+    .home-hours > div { grid-template-columns: 1fr; gap: 0; padding: 4px 0; }
+    .home-hours dt { font-size: 0.72rem; padding-top: 0; }
+    .home-hours dd { font-size: 0.92rem; }
+    .home-rows { padding: 0 14px; }
+    .home-row { padding: 12px 0; }
+    .info-card-heading { font-size: 0.98rem; }
+    .home-row p { font-size: 0.9rem; }
     
     .reviews-column { padding: 20px 15px; }
     .reviews-column h2 { font-size: 1.4rem; margin-bottom: 18px; }
