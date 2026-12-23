@@ -60,19 +60,32 @@ document.addEventListener('DOMContentLoaded', () => {
   const mobileMenuToggle = document.getElementById('mobileMenuToggle');
   const mainNav = document.getElementById('mainNav');
 
+  // The phone drawer dims the page behind it (op #1989); a tap on the dimmed
+  // area or Escape closes it, as does following any link inside it.
+  const navBackdrop = document.getElementById('navBackdrop');
+  const setNavOpen = (open: boolean) => {
+    if (!mobileMenuToggle || !mainNav) return;
+    mainNav.classList.toggle('active', open);
+    mobileMenuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (navBackdrop) navBackdrop.hidden = !open;
+  };
+
   if (mobileMenuToggle && mainNav) {
     mobileMenuToggle.addEventListener('click', () => {
-      const open = mainNav.classList.toggle('active');
-      mobileMenuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      setNavOpen(!mainNav.classList.contains('active'));
+    });
+    navBackdrop?.addEventListener('click', () => setNavOpen(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mainNav.classList.contains('active')) {
+        setNavOpen(false);
+        mobileMenuToggle.focus();
+      }
     });
   }
 
-  document.querySelectorAll('.nav-link').forEach((link) => {
+  document.querySelectorAll('.main-nav a').forEach((link) => {
     link.addEventListener('click', () => {
-      if (mainNav && mainNav.classList.contains('active')) {
-        mainNav.classList.remove('active');
-        mobileMenuToggle?.setAttribute('aria-expanded', 'false');
-      }
+      if (mainNav && mainNav.classList.contains('active')) setNavOpen(false);
     });
   });
 
@@ -115,9 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const targetTab = document.querySelector<HTMLElement>(`.menu-tab[data-tab="${hash}"]`);
         if (targetTab) {
           targetTab.click();
-          if (mainNav && mainNav.classList.contains('active')) {
-            mainNav.classList.remove('active');
-          }
+          if (mainNav && mainNav.classList.contains('active')) setNavOpen(false);
         }
       }
     });
@@ -198,6 +209,8 @@ function initQuoteBuilder() {
       const at = Number(item.dataset.step);
       item.classList.toggle('active', at === n);
       item.classList.toggle('done', at < n);
+      if (at === n) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
     });
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const heading = form.querySelector<HTMLElement>(`.quote-step[data-step="${n}"] .quote-legend`);
@@ -706,6 +719,21 @@ function initMenuTabs() {
   const pageHeader = document.querySelector<HTMLElement>('.page-header h1');
   const pageSubheader = document.querySelector<HTMLElement>('.page-header p');
   const mainNav = document.getElementById('mainNav');
+
+  // Arriving on /menu#specials (or #lunch, #catering) the browser focuses the
+  // tabindex=0 panel the hash names and draws its focus ring round the whole
+  // panel, which reads as a black frame (op #1989). Until the visitor has
+  // used the keyboard, a panel that receives focus gives it up again; once
+  // they press a key, the ring shows as normal for keyboard users.
+  let keyboardUsed = false;
+  document.addEventListener('keydown', () => { keyboardUsed = true; }, { once: true });
+  const dropPointerFocus = () => {
+    const el = document.activeElement;
+    if (!keyboardUsed && el instanceof HTMLElement && el.classList.contains('menu-panel-page')) el.blur();
+  };
+  panels.forEach((p) => p.addEventListener('focus', dropPointerFocus));
+  dropPointerFocus();
+  window.addEventListener('load', dropPointerFocus, { once: true });
 
   tabs.forEach((tab) => {
     tab.addEventListener('click', (e) => {

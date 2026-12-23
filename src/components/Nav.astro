@@ -1,8 +1,8 @@
 ---
-import { DOORDASH_URL, MAPS_DIRECTIONS_URL, PHONE, EMAIL } from '../data/restaurant';
+import { DOORDASH_URL, MAPS_DIRECTIONS_URL, PHONE, PHONE_DISPLAY, EMAIL } from '../data/restaurant';
 
 // Strip .html (build-time URL) and trailing slash so /menu.html, /menu/, /menu all match.
-const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/').replace(/\/$/, '') || '/';
 const isActive = (href: string) => href === path || (href !== '/' && path.startsWith(href + '/'));
 ---
 
@@ -13,14 +13,21 @@ const isActive = (href: string) => href === path || (href !== '/' && path.starts
     </div>
     <nav class="main-nav" id="mainNav">
       <ul class="nav-links">
-        <li><a href="/" class:list={["nav-link", { active: isActive('/') }]}>Home</a></li>
-        <li><a href="/menu" class:list={["nav-link", { active: isActive('/menu') }]}>Menu</a></li>
-        <li><a href="/specials" class:list={["nav-link", { active: isActive('/specials') }]}>Specials</a></li>
-        <li><a href="/catering" class:list={["nav-link", { active: isActive('/catering') }]}>Catering</a></li>
-        <li><a href="/blog" class:list={["nav-link", { active: isActive('/blog') }]}>Blog</a></li>
-        <li><a href="/about" class:list={["nav-link", { active: isActive('/about') }]}>About</a></li>
-        <li><a href="/contact" class:list={["nav-link", { active: isActive('/contact') }]}>Contact</a></li>
+        <li><a href="/" class:list={["nav-link", { active: isActive('/') }]} aria-current={isActive('/') ? 'page' : undefined}>Home</a></li>
+        <li><a href="/menu" class:list={["nav-link", { active: isActive('/menu') }]} aria-current={isActive('/menu') ? 'page' : undefined}>Menu</a></li>
+        <li><a href="/specials" class:list={["nav-link", { active: isActive('/specials') }]} aria-current={isActive('/specials') ? 'page' : undefined}>Specials</a></li>
+        <li><a href="/catering" class:list={["nav-link", { active: isActive('/catering') }]} aria-current={isActive('/catering') ? 'page' : undefined}>Catering</a></li>
+        <li><a href="/blog" class:list={["nav-link", { active: isActive('/blog') }]} aria-current={isActive('/blog') ? 'page' : undefined}>Blog</a></li>
+        <li><a href="/about" class:list={["nav-link", { active: isActive('/about') }]} aria-current={isActive('/about') ? 'page' : undefined}>About</a></li>
+        <li><a href="/contact" class:list={["nav-link", { active: isActive('/contact') }]} aria-current={isActive('/contact') ? 'page' : undefined}>Contact</a></li>
       </ul>
+      <div class="nav-drawer-foot">
+        <div class="nav-drawer-actions">
+          <a href={`tel:${PHONE.replace(/[^+\d]/g, '')}`} class="btn btn-primary btn-sm">Call {PHONE_DISPLAY}</a>
+          <a href={MAPS_DIRECTIONS_URL} target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Directions</a>
+        </div>
+        <p class="nav-drawer-hours"><span>Mon-Fri 6:00am-2:00pm</span> &middot; <span>Sat 6:00am-1:30pm</span> &middot; <span>Sun 7:00am-1:00pm</span></p>
+      </div>
     </nav>
     <div class="header-actions">
       <div class="social-icons">
@@ -35,3 +42,4 @@ const isActive = (href: string) => href === path || (href !== '/' && path.starts
     <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open navigation menu" aria-controls="mainNav" aria-expanded="false"><span></span><span></span><span></span></button>
   </div>
 </header>
+<div class="nav-backdrop" id="navBackdrop" hidden></div>

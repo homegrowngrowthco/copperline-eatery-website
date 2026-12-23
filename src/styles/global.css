@@ -38,9 +38,55 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 /* >=24px hit area for icon links (WCAG 2.5.8 Target Size) without enlarging the glyph */
 .social-icons a { color: var(--green-dark); display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; }
 .social-icons a:hover { color: var(--red); transform: translateY(-2px); }
-.doordash-btn { display: flex; align-items: center; gap: 6px; background: var(--red); color: var(--white); padding: 10px 20px; border-radius: 6px; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 0.5px; }
-.doordash-btn:hover { background: var(--red-dark); }
+/* DoorDash is a secondary action (op #1989): outlined, so Call, Directions and
+   the menu are not out-shouted by a delivery app in the header. */
+.doordash-btn { display: flex; align-items: center; gap: 6px; background: var(--white); color: var(--red); border: 2px solid var(--red); padding: 8px 18px; border-radius: 6px; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 0.5px; }
+.doordash-btn:hover { background: var(--red); color: var(--white); }
 
+/* Phone action bar: Call, Directions, Menu pinned to the bottom edge. Hidden
+   above 768px (the header carries them there) and on /catering/quote. */
+.action-bar { display: none; }
+@media (max-width: 768px) {
+    .action-bar {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
+        padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+        background: var(--white); border-top: 1px solid #ddd8c4;
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+    }
+    .action-bar-btn {
+        display: flex; align-items: center; justify-content: center; gap: 7px;
+        min-height: 46px; padding: 0 6px; border-radius: 8px; border: 2px solid var(--green-dark);
+        color: var(--green-dark); background: var(--white);
+        font-family: var(--font-display); font-weight: 600; font-size: 0.92rem;
+        text-transform: uppercase; letter-spacing: 0.02em;
+    }
+    .action-bar-btn:hover { color: var(--green-dark); background: var(--cream); }
+    .action-bar-btn--call { background: var(--red); border-color: var(--red); color: var(--white); }
+    .action-bar-btn--call:hover { background: var(--red-dark); border-color: var(--red-dark); color: var(--white); }
+    .action-bar-btn:focus-visible { outline: 3px solid var(--green-dark); outline-offset: 2px; }
+    /* Room under the footer so the bar never covers its last line. */
+    body.has-action-bar { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+    .action-bar-btn span { white-space: nowrap; }
+}
+/* Narrow phones (360px class): keep all three labels on one line. */
+@media (max-width: 380px) {
+    .action-bar { gap: 6px; padding-left: 8px; padding-right: 8px; }
+    .action-bar-btn { gap: 4px; padding: 0 3px; font-size: 0.84rem; letter-spacing: 0; }
+    .action-bar-btn svg { width: 15px; height: 15px; }
+}
+@media print { .action-bar { display: none !important; } body.has-action-bar { padding-bottom: 0; } }
+/* Home button row: where the action bar shows, Call and Directions are
+   already on screen, so the row offers specials and DoorDash instead. */
+.cta-buttons .cta-phone-only { display: none; }
+@media (max-width: 768px) {
+    .cta-buttons .cta-phone-only { display: inline-flex; }
+    .cta-buttons .cta-wide-only { display: none; }
+}
+/* A phone number never breaks across lines. */
+a[href^="tel:"] { white-space: nowrap; }
+
+.nav-drawer-foot, .nav-backdrop { display: none; }
 .mobile-menu-toggle { display: none; flex-direction: column; gap: 4px; padding: 8px; }
 .mobile-menu-toggle span { width: 24px; height: 3px; background: var(--green-dark); border-radius: 2px; transition: all 0.3s; }
 
@@ -57,13 +103,31 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .home-grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 40px; margin-bottom: 40px; align-items: start; }
 
 .info-column { display: flex; flex-direction: column; gap: 15px; }
-.info-card-stacked { background: var(--white); padding: 18px; border-radius: 8px; display: flex; gap: 15px; align-items: flex-start; box-shadow: 0 2px 6px rgba(0,0,0,0.1); border-left: 4px solid var(--red); }
-.info-icon { font-size: 2rem; flex-shrink: 0; }
-.info-card-stacked h3, .info-card-heading { font-size: 1.1rem; color: var(--green-dark); margin-bottom: 6px; text-transform: uppercase; }
-.info-card-stacked p { font-size: 0.95rem; color: var(--gray); margin: 0; }
-.info-card-stacked a { font-weight: 700; }
+/* Home info (op #1989): flat panels with hairline rules, no shadows, no
+   emoji, no red left rule on every block. The first panel pairs the hours with
+   the real specials board photo so both sit in a phone's first screen. */
+.info-card-heading { font-size: 1.05rem; color: var(--green-dark); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.02em; }
+.home-now, .home-rows { background: var(--white); border: 1px solid #e3dfcc; border-radius: 8px; }
+.home-now { display: grid; grid-template-columns: 1fr 180px; gap: 18px; padding: 18px; align-items: start; }
+.home-hours { margin: 4px 0 10px; }
+.home-hours > div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px solid #efece0; }
+.home-hours > div:last-child { border-bottom: 0; }
+.home-hours dt { font-family: var(--font-display); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gray); padding-top: 2px; }
+.home-hours dd { margin: 0; font-size: 0.95rem; color: var(--black); font-variant-numeric: tabular-nums; }
+.home-now-addr { font-size: 0.88rem; color: var(--gray); margin: 0; }
+.home-board { display: block; color: var(--green-dark); }
+.home-board img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; }
+.home-board-caption { display: block; margin-top: 8px; font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.03em; line-height: 1.3; }
+.home-board-more { display: block; font-family: var(--font-body); font-weight: 700; font-size: 0.82rem; text-transform: none; letter-spacing: 0; color: var(--red); text-decoration: underline; }
+.home-board:hover .home-board-more { color: var(--red-dark); }
+.home-rows { padding: 0 18px; }
+.home-row { padding: 14px 0; border-bottom: 1px solid #efece0; }
+.home-row:last-child { border-bottom: 0; }
+.home-row .info-card-heading { font-size: 0.92rem; margin-bottom: 4px; }
+.home-row p { font-size: 0.95rem; color: var(--gray); margin: 0; }
+.home-row a { font-weight: 700; }
 
-.reviews-column { background: var(--white); padding: 30px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+.reviews-column { background: var(--white); padding: 30px; border-radius: 8px; border: 1px solid #e3dfcc; }
 .reviews-column h2 { font-size: 1.6rem; text-align: center; color: var(--green-dark); margin-bottom: 25px; text-transform: uppercase; }
 .reviews-carousel-home { position: relative; padding: 0 56px; }
 .reviews-wrapper { position: relative; overflow: hidden; min-height: 130px; }
@@ -195,21 +259,34 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .specials-content { min-height: 150px; }
 .loading { text-align: center; padding: 30px; color: var(--gray); font-style: italic; }
 
-.special-item { background: var(--white); padding: 20px; margin-bottom: 15px; border-radius: 6px; border-left: 4px solid var(--red); box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
-.special-item-title { font-size: 1.3rem; color: var(--green-dark); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px; }
-.special-item p { color: var(--red); margin-bottom: 0; font-weight: 600; line-height: 1.5; }
-.special-price { font-size: 0.95rem; font-weight: 400; color: var(--green-dark); font-family: var(--font-body); }
+/* Specials list (op #1989): one ruled list on a single white panel, the way a
+   menu board reads. Name left, price right on the name's first line (grid, so
+   a wrapping name never pushes the price under it), note underneath. */
+.specials-list { background: var(--white); border: 1px solid #e3dfcc; border-radius: 8px; padding: 6px 20px 10px; }
+.specials-board-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; padding: 12px 0 10px; border-bottom: 2px solid var(--green-dark); }
+.specials-board-head .specials-board-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--green-dark); }
+.specials-board-head .specials-updated { margin: 0; font-size: 0.85rem; color: var(--gray); }
+.special-item { padding: 12px 0; border-bottom: 1px solid #ebe7d8; }
+.special-item:last-of-type { border-bottom: 0; }
+.specials-content .special-item-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 16px; font-size: 1.2rem; line-height: 1.25; font-weight: 600; color: var(--green-dark); margin: 0; }
+.specials-content .special-item p { margin: 3px 0 0; font-size: 0.9rem; line-height: 1.45; color: var(--gray); font-style: italic; }
+.special-price { font-family: var(--font-body); font-size: 1rem; font-weight: 700; color: var(--red); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .no-specials { text-align: center; padding: 30px; }
 .no-specials-title { color: var(--green-dark); margin-bottom: 12px; }
 
-.specials-content.has-board-photo { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 24px; align-items: start; }
-.specials-photo-wrap img { width: 100%; height: auto; aspect-ratio: auto 3 / 4; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: block; }
-.specials-photo-wrap .specials-updated { margin-top: 15px; color: var(--gray); font-size: 0.9rem; }
-.specials-credit { margin-top: 15px; font-style: italic; color: var(--green-dark); font-weight: 600; }
+.specials-content.has-board-photo { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 28px; align-items: start; }
+.specials-photo-wrap img { width: 100%; height: auto; aspect-ratio: auto 3 / 4; border-radius: 8px; display: block; }
+.specials-content .specials-credit { margin: 12px 0 0; font-style: italic; color: var(--green-dark); font-weight: 600; font-size: 0.92rem; }
+/* Phones and tablets: the readable list first, the board photo under it. */
 @media (max-width: 899px) {
-  .specials-content.has-board-photo { grid-template-columns: 1fr; }
-  .specials-photo-wrap { max-width: 420px; margin: 0 auto 20px; }
+  .specials-content.has-board-photo { grid-template-columns: 1fr; gap: 20px; }
+  .specials-content.has-board-photo .specials-list { order: -1; }
+  .specials-photo-wrap { max-width: 420px; margin: 0 auto; }
+}
+@media (max-width: 640px) {
+  .specials-list { padding: 4px 14px 8px; }
+  .specials-content .special-item-title { font-size: 1.12rem; gap: 12px; }
 }
 
 /* Contact Page */
@@ -365,10 +442,20 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 @media (max-width: 968px) {
     .header-container { flex-wrap: wrap; }
     .main-nav { order: 3; width: 100%; max-height: 0; overflow: hidden; transition: max-height 0.3s; }
-    .main-nav.active { max-height: 400px; }
+    .main-nav.active { max-height: 680px; }
     .nav-links { flex-direction: column; gap: 0; padding: 15px 0; }
-    .nav-link { display: block; padding: 12px 15px; border-bottom: 1px solid #eee; }
+    .nav-link { display: block; padding: 12px 15px; border-bottom: 1px solid #e6e2d3; }
     .mobile-menu-toggle { display: flex; }
+    /* Drawer (op #1989): current page marked with a red left bar, Call and
+       Directions plus the hours at its foot, the page behind dimmed. */
+    .nav-link.active { color: var(--red); border-bottom-color: #e6e2d3; box-shadow: inset 4px 0 0 var(--red); background: #fbf9f1; }
+    .nav-drawer-foot { display: block; padding: 16px 20px 18px; background: var(--cream); border-top: 1px solid #e3dfcc; }
+    .nav-drawer-actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+    .nav-drawer-actions .btn { padding: 10px 8px; font-size: 0.85rem; }
+    .nav-drawer-hours span { white-space: nowrap; }
+    .nav-drawer-hours { margin: 12px 0 0; font-size: 0.82rem; line-height: 1.5; color: var(--gray); text-align: center; }
+    .nav-backdrop { display: block; position: fixed; inset: 0; z-index: 950; background: rgba(26, 26, 26, 0.45); }
+    .nav-backdrop[hidden] { display: none; }
     
     .hero-title { font-size: 1.7rem; }
     .home-grid { grid-template-columns: 1fr; gap: 30px; }
@@ -408,6 +495,7 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
         gap: 6px;
         align-items: center;
         flex-shrink: 0;
+        margin-left: auto;
     }
     
     /* Menu toggle visible and positioned */
@@ -429,9 +517,15 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
        phone/email/directions icons (each a >=24px tap target). */
     .social-icons a[href*="facebook.com"],
     .social-icons a[href*="instagram.com"] { display: none; }
-    
-    /* Very compact DoorDash button - just logo + text */
-    .header-actions .doordash-btn { min-height: 36px; padding: 6px 10px; font-size: 0.72rem; white-space: nowrap; gap: 4px; }
+    /* op #1989: email is a footer and contact-page action, not a header one on
+       a phone; and where the bottom action bar is on screen, Call and
+       Directions live there as labelled buttons, so the header keeps only the
+       logo, DoorDash and the menu toggle. */
+    .social-icons a[href^="mailto:"] { display: none; }
+    body.has-action-bar .social-icons { display: none; }
+
+    /* Compact outlined DoorDash button: logo + text */
+    .header-actions .doordash-btn { min-height: 36px; padding: 5px 10px; font-size: 0.75rem; white-space: nowrap; gap: 5px; border-width: 1.5px; }
     .doordash-btn svg { width: 11px; height: 11px; }
     
     /* Navigation - drops below as overlay */
@@ -457,10 +551,10 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
         text-align: left;
         padding: 14px 20px;
         width: 100%;
-        border-bottom: 1px solid #eee;
+        border-bottom: 1px solid #e6e2d3;
     }
     
-    .nav-link:last-child {
+    .nav-links li:last-child .nav-link {
         border-bottom: none;
     }
     
@@ -468,12 +562,17 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
     .hero-title { font-size: 1.3rem; }
     .hero-subtitle { font-size: 0.9rem; }
     
-    .home-content { padding: 30px 0; }
+    .home-content { padding: 20px 0 30px; }
+    .home-content .cta-buttons { margin-bottom: 18px; }
     .info-column { gap: 12px; }
-    .info-card-stacked { padding: 15px; gap: 12px; }
-    .info-icon { font-size: 1.7rem; }
-    .info-card-stacked h3, .info-card-heading { font-size: 1rem; }
-    .info-card-stacked p { font-size: 0.9rem; }
+    .home-now { grid-template-columns: 1fr 40%; gap: 14px; padding: 14px; }
+    .home-hours > div { grid-template-columns: 1fr; gap: 0; padding: 4px 0; }
+    .home-hours dt { font-size: 0.72rem; padding-top: 0; }
+    .home-hours dd { font-size: 0.92rem; }
+    .home-rows { padding: 0 14px; }
+    .home-row { padding: 12px 0; }
+    .info-card-heading { font-size: 0.98rem; }
+    .home-row p { font-size: 0.9rem; }
     
     .reviews-column { padding: 20px 15px; }
     .reviews-column h2 { font-size: 1.4rem; margin-bottom: 18px; }
@@ -1249,7 +1348,11 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .quote-form { background: var(--white); border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-left: 4px solid var(--green); padding: 30px; scroll-margin-top: 90px; }
 .quote-form fieldset { border: 0; padding: 0; margin: 0; }
 .quote-legend { display: block; width: 100%; text-align: center; font-family: var(--font-display); font-size: 1.4rem; color: var(--green-dark); margin-bottom: 8px; }
-.quote-legend:focus { outline: 2px solid var(--green); outline-offset: 4px; }
+/* Each step's heading takes focus when the step opens (main.ts showStep), so
+   screen readers land on it. A tap should not draw a box round it, so the
+   ring shows only for keyboard focus (op #1989). */
+.quote-legend:focus { outline: none; }
+.quote-legend:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
 .quote-help { text-align: center; max-width: 640px; margin: 0 auto 18px; color: var(--gray); font-size: 0.95rem; }
 .quote-noscript { background: var(--cream); border-left: 3px solid var(--tan); padding: 12px 16px; margin-bottom: 20px; font-size: 0.95rem; }
 .quote-noscript a { text-decoration: underline; }
@@ -1495,6 +1598,52 @@ body.quote-bar-on { padding-bottom: 72px; }
     .how-it-works { grid-template-columns: 1fr; }
 }
 
+/* /catering (op #1989): plain ruled lists instead of rows of identical
+   cards. Each group is a row: its name on the left, the items in two
+   columns on the right; phones stack the name over the items. */
+.catering-plain .catering-options { display: block; margin: 22px 0 0; border-top: 2px solid var(--green-dark); }
+.catering-plain .catering-option-card { display: grid; grid-template-columns: 210px 1fr; gap: 6px 24px; background: none; box-shadow: none; border: 0; border-bottom: 1px solid #e3dfcc; border-radius: 0; padding: 16px 0; }
+.catering-plain .catering-option-card h3 { font-size: 1rem; color: var(--green-dark); letter-spacing: 0.03em; margin: 2px 0 0; }
+.catering-plain .catering-option-card ul { columns: 2; column-gap: 28px; }
+.catering-plain .catering-option-card li { padding: 3px 0; border: 0; color: var(--black); font-size: 0.95rem; break-inside: avoid; }
+.catering-plain .catering-option-card li:before { content: none; }
+.catering-plain .catering-menus-note { margin-top: 16px; }
+/* How it works as one line of three short text steps, not three cards. */
+.how-it-works--compact { gap: 28px; margin-top: 18px; padding: 16px 0; border-top: 1px solid #e3dfcc; border-bottom: 1px solid #e3dfcc; }
+.how-it-works--compact .how-step { background: none; box-shadow: none; border: 0; border-radius: 0; padding: 0; }
+.how-it-works--compact .how-step-head { gap: 6px; margin-bottom: 4px; }
+.how-it-works--compact .how-step-num { width: auto; height: auto; background: none; border-radius: 0; color: var(--red); font-size: 1.05rem; }
+.how-it-works--compact .how-step-num::after { content: "."; }
+/* Where we cater: a compact columned index of town links, low on the page. */
+.town-index { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px 32px; margin-top: 10px; }
+.town-index .service-area-county { font-size: 0.95rem; margin: 10px 0 6px; padding-bottom: 6px; border-bottom: 1px solid #e3dfcc; }
+.town-index-list { list-style: none; padding: 0; margin: 0; }
+.town-index-group--wide .town-index-list { columns: 2; column-gap: 32px; }
+.town-index-list li { padding: 3px 0; break-inside: avoid; }
+.town-index-list a { color: var(--green-dark); font-size: 0.95rem; text-decoration: underline; text-decoration-color: #c9c3ab; text-underline-offset: 3px; }
+.town-index-list a:hover { color: var(--red); text-decoration-color: currentColor; }
+.town-index-all { margin: 14px 0 0; font-weight: 700; }
+.town-index-all a { text-decoration: underline; }
+@media (max-width: 760px) {
+    .catering-plain .catering-option-card { grid-template-columns: 1fr; padding: 14px 0; }
+    .catering-plain .catering-option-card ul { columns: 1; }
+    .catering-plain .catering-options--short .catering-option-card ul { columns: 2; column-gap: 18px; }
+    .how-it-works--compact { gap: 14px; }
+    .town-index { grid-template-columns: 1fr 1fr; gap: 4px 20px; }
+    .town-index-group--wide { grid-column: 1 / -1; }
+}
+/* Most phones: the event names read better one per line than squeezed into
+   two narrow columns. */
+@media (max-width: 420px) {
+    .catering-plain .catering-options--short .catering-option-card ul { columns: 1; }
+}
+/* Inside the /menu Daily Specials panel the panel is already the frame, so
+   the list drops its own card chrome. */
+#specials .specials-list { background: none; border: 0; border-radius: 0; padding: 0; }
+@media (max-width: 640px) {
+    .menu-tab .tab-wide { display: none; }
+}
+
 @media (max-width: 760px) {
     .town-hero { grid-template-columns: 1fr; gap: 20px; }
     .town-photo { order: -1; }
@@ -1503,8 +1652,20 @@ body.quote-bar-on { padding-bottom: 72px; }
 @media (max-width: 640px) {
     .form-row { grid-template-columns: 1fr; gap: 0; }
     .quote-form { padding: 22px 16px; }
-    .quote-progress li { flex: 1 1 40%; font-size: 0.72rem; }
-    .quote-progress li span { width: 22px; height: 22px; font-size: 0.78rem; }
+    /* Phones (op #1989): one line, "Step N of 5: name", over a thin bar that
+       fills as they go, in place of the five-item rail that wrapped to three
+       rows. The full rail stays above 640px. */
+    .quote-form.js-on .quote-progress { display: block; position: relative; margin-bottom: 22px; padding-bottom: 10px; border-bottom: 3px solid #e5e5e5; }
+    .quote-progress li { display: none; }
+    .quote-progress li.active { display: flex; gap: 0.28em; border: 0; padding: 0; font-size: 0.92rem; color: var(--green-dark); }
+    .quote-progress li.active span { display: block; width: auto; height: auto; border-radius: 0; background: none; color: var(--gray); font-size: 0.92rem; }
+    .quote-progress li.active span::before { content: "Step "; }
+    .quote-progress li.active span::after { content: " of 5:"; }
+    .quote-progress::after { content: ""; position: absolute; left: 0; bottom: -3px; height: 3px; width: 20%; background: var(--green); transition: width 0.3s; }
+    .quote-progress:has(li[data-step="2"].active)::after { width: 40%; }
+    .quote-progress:has(li[data-step="3"].active)::after { width: 60%; }
+    .quote-progress:has(li[data-step="4"].active)::after { width: 80%; }
+    .quote-progress:has(li[data-step="5"].active)::after { width: 100%; }
     .pkg-grid { grid-template-columns: 1fr; }
     .pkg-panel { padding: 16px 14px; margin-left: -4px; margin-right: -4px; }
     .dish-grid { grid-template-columns: 1fr; }
