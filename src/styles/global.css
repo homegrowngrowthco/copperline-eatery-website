@@ -242,21 +242,34 @@ button { cursor: pointer; border: none; background: none; font-family: inherit; 
 .specials-content { min-height: 150px; }
 .loading { text-align: center; padding: 30px; color: var(--gray); font-style: italic; }
 
-.special-item { background: var(--white); padding: 20px; margin-bottom: 15px; border-radius: 6px; border-left: 4px solid var(--red); box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
-.special-item-title { font-size: 1.3rem; color: var(--green-dark); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px; }
-.special-item p { color: var(--red); margin-bottom: 0; font-weight: 600; line-height: 1.5; }
-.special-price { font-size: 0.95rem; font-weight: 400; color: var(--green-dark); font-family: var(--font-body); }
+/* Specials list (op #1989): one ruled list on a single white panel, the way a
+   menu board reads. Name left, price right on the name's first line (grid, so
+   a wrapping name never pushes the price under it), note underneath. */
+.specials-list { background: var(--white); border: 1px solid #e3dfcc; border-radius: 8px; padding: 6px 20px 10px; }
+.specials-board-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; padding: 12px 0 10px; border-bottom: 2px solid var(--green-dark); }
+.specials-board-head .specials-board-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--green-dark); }
+.specials-board-head .specials-updated { margin: 0; font-size: 0.85rem; color: var(--gray); }
+.special-item { padding: 12px 0; border-bottom: 1px solid #ebe7d8; }
+.special-item:last-of-type { border-bottom: 0; }
+.specials-content .special-item-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 16px; font-size: 1.2rem; line-height: 1.25; font-weight: 600; color: var(--green-dark); margin: 0; }
+.specials-content .special-item p { margin: 3px 0 0; font-size: 0.9rem; line-height: 1.45; color: var(--gray); font-style: italic; }
+.special-price { font-family: var(--font-body); font-size: 1rem; font-weight: 700; color: var(--red); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .no-specials { text-align: center; padding: 30px; }
 .no-specials-title { color: var(--green-dark); margin-bottom: 12px; }
 
-.specials-content.has-board-photo { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 24px; align-items: start; }
-.specials-photo-wrap img { width: 100%; height: auto; aspect-ratio: auto 3 / 4; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: block; }
-.specials-photo-wrap .specials-updated { margin-top: 15px; color: var(--gray); font-size: 0.9rem; }
-.specials-credit { margin-top: 15px; font-style: italic; color: var(--green-dark); font-weight: 600; }
+.specials-content.has-board-photo { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 28px; align-items: start; }
+.specials-photo-wrap img { width: 100%; height: auto; aspect-ratio: auto 3 / 4; border-radius: 8px; display: block; }
+.specials-content .specials-credit { margin: 12px 0 0; font-style: italic; color: var(--green-dark); font-weight: 600; font-size: 0.92rem; }
+/* Phones and tablets: the readable list first, the board photo under it. */
 @media (max-width: 899px) {
-  .specials-content.has-board-photo { grid-template-columns: 1fr; }
-  .specials-photo-wrap { max-width: 420px; margin: 0 auto 20px; }
+  .specials-content.has-board-photo { grid-template-columns: 1fr; gap: 20px; }
+  .specials-content.has-board-photo .specials-list { order: -1; }
+  .specials-photo-wrap { max-width: 420px; margin: 0 auto; }
+}
+@media (max-width: 640px) {
+  .specials-list { padding: 4px 14px 8px; }
+  .specials-content .special-item-title { font-size: 1.12rem; gap: 12px; }
 }
 
 /* Contact Page */

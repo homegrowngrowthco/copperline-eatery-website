@@ -31,9 +31,16 @@ interface Props {
   data?: SpecialsFile;
   eager?: boolean;
   headingTag?: 'h2' | 'h3';
+  /** The line over the list; an archived board passes its own wording. */
+  boardTitle?: string;
 }
 
-const { data: dataProp, eager = false, headingTag = 'h3' } = Astro.props as Props;
+const {
+  data: dataProp,
+  eager = false,
+  headingTag = 'h3',
+  boardTitle = "This week's board",
+} = Astro.props as Props;
 const Heading = headingTag;
 const data = dataProp ?? (specialsData as SpecialsFile);
 const specials = data.specials ?? [];
@@ -72,13 +79,16 @@ const creditLine = credit?.name ? (credit.from ? `${credit.name} from ${credit.f
             width={board.width && board.height ? board.width : undefined}
             height={board.width && board.height ? board.height : undefined}
           />
-          {updatedLabel && <p class="specials-updated">Updated {updatedLabel}</p>}
           {creditLine && (
             <p class="specials-credit">Thank you, {creditLine}, for helping keep our specials board updated!</p>
           )}
         </div>
       )}
       <div class="specials-list">
+        <div class="specials-board-head">
+          <p class="specials-board-title">{boardTitle}</p>
+          {updatedLabel && <p class="specials-updated">Updated {updatedLabel}</p>}
+        </div>
         {specials.map((s) => (
           <div class="special-item">
             <Heading class="special-item-title">
@@ -92,7 +102,6 @@ const creditLine = credit?.name ? (credit.from ? `${credit.name} from ${credit.f
             {s.description && <p>{s.description}</p>}
           </div>
         ))}
-        {!board && updatedLabel && <p class="specials-updated">Updated {updatedLabel}</p>}
         {!board && creditLine && (
           <p class="specials-credit">Thank you, {creditLine}, for helping keep our specials board updated!</p>
         )}
