@@ -36,6 +36,12 @@ jobs:
       - name: Blog engine selftests
         run: npm run qa:blog-engine && node scripts/plan-month.mjs --self-test
 
+      # Specials intake, approve link and reminder (op #2004), against in-memory stand-ins. Pull
+      # requests only: an approved board is a push to master, and a test must not hold it back.
+      - name: Specials selftests
+        if: github.event_name == 'pull_request'
+        run: npm run qa:intake && npm run qa:approve && npm run qa:functions
+
       - name: Build Astro site
         run: npm run build
 

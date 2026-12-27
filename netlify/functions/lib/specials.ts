@@ -342,11 +342,7 @@ function archiveEntry(previous: SpecialsFile | undefined): HistoryEntry | null {
   return entry;
 }
 
-// Shared by both intake functions so the published JSON shape can't drift
-// between the email and web paths. New fields are all optional, so a
-// pre-existing specials.json (no board/credit/source/history) still parses
-// and renders exactly as before.
-export async function commitSpecialsToRepo(opts: PublishOptions): Promise<void> {
+function repoTarget(): { octokit: Octokit; owner: string; repo: string; branch: string } {
   const token = process.env.GITHUB_TOKEN;
   const repoEnv = process.env.GITHUB_REPO;
   const branch = process.env.GITHUB_BRANCH || 'master';
@@ -354,8 +350,29 @@ export async function commitSpecialsToRepo(opts: PublishOptions): Promise<void> 
 
   const [owner, repo] = repoEnv.split('/');
   if (!owner || !repo) throw new Error(`GITHUB_REPO must be "owner/repo", got: ${repoEnv}`);
+  return { octokit: new Octokit({ auth: token }), owner, repo, branch };
+}
 
-  const octokit = new Octokit({ auth: token });
+// The board that is on the site now (undefined = no readable board). Read only:
+// used to tell whether a waiting board, or a newer one, is already up.
+export async function readLiveBoard(): Promise<SpecialsFile | undefined> {
+  const { octokit, owner, repo, branch } = repoTarget();
+  try {
+    const { data } = await octokit.repos.getContent({ owner, repo, path: SPECIALS_DATA_PATH, ref: branch });
+    if (Array.isArray(data) || !('content' in data) || typeof data.content !== 'string') return undefined;
+    return JSON.parse(Buffer.from(data.content, 'base64').toString('utf8')) as SpecialsFile;
+  } catch (e) {
+    if ((e as { status?: number }).status === 404 || e instanceof SyntaxError) return undefined;
+    throw e;
+  }
+}
+
+// Shared by both intake functions so the published JSON shape can't drift
+// between the email and web paths. New fields are all optional, so a
+// pre-existing specials.json (no board/credit/source/history) still parses
+// and renders exactly as before.
+export async function commitSpecialsToRepo(opts: PublishOptions): Promise<void> {
+  const { octokit, owner, repo, branch } = repoTarget();
 
   let sha: string | undefined;
   let previous: SpecialsFile | undefined;

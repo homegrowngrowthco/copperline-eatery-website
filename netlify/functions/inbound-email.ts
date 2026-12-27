@@ -1,7 +1,7 @@
 import type { Context } from '@netlify/functions';
 import { getStore } from '@netlify/blobs';
 import Anthropic from '@anthropic-ai/sdk';
-import { ServerClient } from 'postmark';
+import { ServerClient, Models } from 'postmark';
 import { timingSafeEqual } from 'node:crypto';
 import {
   extractSpecialsFromImage,
@@ -16,6 +16,15 @@ import {
   type Special,
   type Credit,
 } from './lib/specials';
+import {
+  approveLines,
+  approveUrl,
+  getPendingBatch,
+  linkifyApproveUrl,
+  publishPendingBatch,
+  type PendingBatch,
+  type PendingImage,
+} from './lib/approve';
 
 const TEXT_MODEL = 'claude-haiku-4-5-20251001';
 const REPLY_TO_ADDRESS = 'specials-bot@parse.copperlineeatery.com';
@@ -37,26 +46,6 @@ function getReviewerEmails(): string[] {
 
 const YES_PATTERN = /^\s*(?:yes|publish|confirm|y)\b(?:\s+(?:please|thanks|thx))*\s*[.!]*\s*$/i;
 const NO_PATTERN = /^\s*(?:no|nope|n|cancel|stop|decline|discard|nevermind|never\s*mind)\b(?:\s+(?:please|thanks|thx))*\s*[.!]*\s*$/i;
-
-interface PendingImage {
-  content: string; // base64
-  contentType: string;
-  name: string;
-}
-
-interface PendingBatch {
-  batchId: string;
-  specials: Special[];
-  originalSender: string;
-  originalMessageId: string;
-  createdAt: string;
-  image?: PendingImage;
-  reviewerMode?: boolean;   // true = confirmation went to reviewers, not back to submitter
-  submittedBy?: string;     // original public submitter's address (reviewer-mode email path)
-  submissionSource?: 'email' | 'web';
-  confidence?: number;
-  credit?: Credit | null;
-}
 
 interface PostmarkAttachment {
   Name: string;
@@ -386,6 +375,7 @@ async function handleNewPhoto(inbound: PostmarkInbound, trusted: boolean) {
   };
 
   await getStore(PENDING_STORE).setJSON(batchId, pending);
+  const link = approveUrl(batchId, pending.createdAt);
 
   const confidenceNote =
     trusted && result.confidence < AUTO_PUBLISH_THRESHOLD
@@ -411,31 +401,36 @@ async function handleNewPhoto(inbound: PostmarkInbound, trusted: boolean) {
         result.specials,
         contextLine + '\n' + `I extracted ${itemCount} special${itemCount === 1 ? '' : 's'}:` + confidenceNote + lowCountWarning,
         null,
+        link,
         inbound.FromFull?.Name,
       ),
       messageId: `<batch-${batchId}@copperlineeatery.com>`,
       image: sourceImage,
+      link,
     });
   } else {
     // Trusted sender below threshold: send YES-gate back to them.
     await sendReply(inbound, {
       subject: replySubject(inbound.Subject),
-      body: buildConfirmationEmailBody(result.specials, null) + confidenceNote,
+      body: buildConfirmationEmailBody(result.specials, null, link) + confidenceNote,
       messageId: `<batch-${batchId}@copperlineeatery.com>`,
       image: sourceImage,
+      link,
     });
   }
 }
 
+const BATCH_BUSY =
+  'This board is being published right now. If it is not on the website in 5 minutes, reply YES again.';
+const BATCH_GONE =
+  'That batch has already been published, discarded, or expired. If you need to update specials again, send a fresh photo or use the specials form.';
+
 async function handleConfirmationReply(batchId: string, inbound: PostmarkInbound) {
   const store = getStore(PENDING_STORE);
-  const pending = (await store.get(batchId, { type: 'json' })) as PendingBatch | null;
+  const pending = await getPendingBatch(batchId);
 
   if (!pending) {
-    await safeReply(
-      inbound,
-      "That batch has already been published, discarded, or expired. If you need to update specials again, send a fresh photo or use the specials form.",
-    );
+    await safeReply(inbound, BATCH_GONE);
     return;
   }
 
@@ -457,17 +452,12 @@ async function handleConfirmationReply(batchId: string, inbound: PostmarkInbound
   console.log(`First line for intent detection: ${JSON.stringify(firstLine)}`);
 
   if (YES_PATTERN.test(firstLine)) {
-    const board = pending.image
-      ? await storeBoardPhoto({ batchId, content: pending.image.content, contentType: pending.image.contentType })
-      : undefined;
-    await commitSpecialsToRepo({
-      specials: pending.specials,
-      board,
-      credit: pending.credit ?? null,
-      source: pending.reviewerMode ? 'customer' : 'staff',
-      submittedAt: pending.createdAt,
-    });
-    await store.delete(batchId);
+    // Not 'published' = the approve link got there first, or a run is still at it.
+    const result = await publishPendingBatch(pending);
+    if (result !== 'published') {
+      await safeReply(inbound, result === 'busy' ? BATCH_BUSY : BATCH_GONE);
+      return;
+    }
     const count = pending.specials.length;
     await safeReply(
       inbound,
@@ -515,15 +505,18 @@ async function handleConfirmationReply(batchId: string, inbound: PostmarkInbound
     submissionSource: pending.submissionSource,
     confidence: pending.confidence,
     credit: corrected.credit,
+    emailedAt: new Date().toISOString(),
   };
   await store.setJSON(newBatchId, newPending);
   await store.delete(batchId);
 
+  const link = approveUrl(newBatchId, newPending.createdAt);
   await sendReply(inbound, {
     subject: replySubject(inbound.Subject),
-    body: buildCorrectedEmailBody(corrected.specials, corrected.credit),
+    body: buildCorrectedEmailBody(corrected.specials, corrected.credit, link),
     messageId: `<batch-${newBatchId}@copperlineeatery.com>`,
     image: pending.image,
+    link,
   });
 }
 
@@ -570,24 +563,31 @@ async function applyCorrections(
   return { specials: result.specials, credit: result.credit === undefined ? currentCredit : result.credit };
 }
 
-function buildConfirmationEmailBody(specials: Special[], credit: Credit | null, suggestedName?: string): string {
+function buildConfirmationEmailBody(specials: Special[], credit: Credit | null, link: string | null): string {
   return buildEmailBody(
     specials,
     `I extracted ${specials.length} special${specials.length === 1 ? '' : 's'} from your photo:`,
     credit,
-    suggestedName,
+    link,
   );
 }
 
-function buildCorrectedEmailBody(specials: Special[], credit: Credit | null): string {
+function buildCorrectedEmailBody(specials: Special[], credit: Credit | null, link: string | null): string {
   return buildEmailBody(
     specials,
     `Updated specials (${specials.length} item${specials.length === 1 ? '' : 's'}):`,
     credit,
+    link,
   );
 }
 
-function buildEmailBody(specials: Special[], header: string, credit: Credit | null, suggestedName?: string): string {
+function buildEmailBody(
+  specials: Special[],
+  header: string,
+  credit: Credit | null,
+  link: string | null,
+  suggestedName?: string,
+): string {
   const lines = specials.map((s, i) => {
     const parts = [`${i + 1}. ${s.name}`];
     if (s.price) parts.push(`   Price: ${s.price.startsWith('$') ? s.price : '$' + s.price}`);
@@ -611,6 +611,7 @@ function buildEmailBody(specials: Special[], header: string, credit: Credit | nu
     'Reply NO to discard.',
     'Reply with corrections (e.g. "Change item 2 to $14, remove item 4") and I\'ll revise the list.',
     'Reply with a credit (e.g. "credit Sarah from Chicopee" or "no credit") to add or remove the shoutout.',
+    ...approveLines(link),
   ].join('\n');
 }
 
@@ -627,8 +628,8 @@ function escapeHtml(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function buildHtmlBody(body: string, cid: string): string {
-  const textHtml = escapeHtml(body).replace(/\n/g, '<br>');
+function buildHtmlBody(body: string, cid: string, link: string | null): string {
+  const textHtml = linkifyApproveUrl(escapeHtml(body).replace(/\n/g, '<br>'), link);
   return [
     '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;">',
     `<p style="margin:0 0 12px;">Here's the photo I read (check it against the list below):</p>`,
@@ -641,7 +642,7 @@ function buildHtmlBody(body: string, cid: string): string {
 // Send a reply to the inbound email's sender (or an optional override address).
 async function sendReply(
   inbound: PostmarkInbound,
-  opts: { subject: string; body: string; messageId?: string; image?: PendingImage; to?: string },
+  opts: { subject: string; body: string; messageId?: string; image?: PendingImage; link?: string | null; to?: string },
 ) {
   const headers: Array<{ Name: string; Value: string }> = [];
   if (opts.messageId) headers.push({ Name: 'Message-ID', Value: opts.messageId });
@@ -657,6 +658,7 @@ async function sendReply(
     body: opts.body,
     messageId: opts.messageId,
     image: opts.image,
+    link: opts.link,
     extraHeaders: headers,
   });
 }
@@ -668,6 +670,7 @@ async function sendDirectEmail(opts: {
   body: string;
   messageId?: string;
   image?: PendingImage;
+  link?: string | null; // the approve link inside body, if any
   extraHeaders?: Array<{ Name: string; Value: string }>;
 }) {
   const token = process.env.POSTMARK_SERVER_TOKEN;
@@ -683,7 +686,7 @@ async function sendDirectEmail(opts: {
   let attachments: Array<{ Name: string; Content: string; ContentType: string; ContentID: string }> | undefined;
   if (opts.image) {
     const cid = `specials-source-${(opts.messageId || 'photo').replace(/[^a-zA-Z0-9]/g, '')}`;
-    htmlBody = buildHtmlBody(opts.body, cid);
+    htmlBody = buildHtmlBody(opts.body, cid, opts.link ?? null);
     attachments = [
       {
         Name: opts.image.name,
@@ -704,6 +707,7 @@ async function sendDirectEmail(opts: {
     HtmlBody: htmlBody,
     Attachments: attachments,
     Headers: headers.length > 0 ? headers : undefined,
+    TrackLinks: Models.LinkTrackingOptions.None, // the approve link must not pass through a tracking redirect
     MessageStream: 'outbound',
   });
 }

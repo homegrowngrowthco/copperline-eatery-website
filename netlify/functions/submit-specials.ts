@@ -1,6 +1,6 @@
 import type { Context } from '@netlify/functions';
 import { getStore } from '@netlify/blobs';
-import { ServerClient } from 'postmark';
+import { ServerClient, Models } from 'postmark';
 import {
   extractSpecialsFromImage,
   sanitizeCredit,
@@ -11,6 +11,7 @@ import {
   type Special,
   type Credit,
 } from './lib/specials';
+import { approveLines, approveUrl, linkifyApproveUrl } from './lib/approve';
 
 const REPLY_TO_ADDRESS = 'specials-bot@parse.copperlineeatery.com';
 const RATE_STORE = 'submit-ratelimit';
@@ -48,7 +49,7 @@ async function checkRateLimit(ip: string): Promise<boolean> {
   return true;
 }
 
-function buildReviewerBody(specials: Special[], note: string | null, credit: Credit | null): string {
+function buildReviewerBody(specials: Special[], note: string | null, credit: Credit | null, link: string | null): string {
   const lines = specials.map((s, i) => {
     const parts = [`${i + 1}. ${s.name}`];
     if (s.price) parts.push(`   Price: ${s.price.startsWith('$') ? s.price : '$' + s.price}`);
@@ -72,6 +73,7 @@ function buildReviewerBody(specials: Special[], note: string | null, credit: Cre
     'Reply NO to discard.',
     'Reply with corrections (e.g. "Change item 2 to $14, remove item 4") and I\'ll revise the list.',
     'Reply with a credit (e.g. "credit Sarah from Chicopee" or "no credit") to add or remove the shoutout.',
+    ...approveLines(link),
   ].join('\n');
 }
 
@@ -83,8 +85,8 @@ function escapeHtml(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function buildHtmlBody(body: string, cid: string): string {
-  const textHtml = escapeHtml(body).replace(/\n/g, '<br>');
+function buildHtmlBody(body: string, cid: string, link: string | null): string {
+  const textHtml = linkifyApproveUrl(escapeHtml(body).replace(/\n/g, '<br>'), link);
   return [
     '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;">',
     `<p style="margin:0 0 12px;">Here's the photo submitted (check it against the list below):</p>`,
@@ -164,6 +166,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
   }
 
   const batchId = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
   const sourceImage = { content: base64, contentType, name: file.name || 'specials-photo.jpg' };
 
   await getStore(PENDING_STORE).setJSON(batchId, {
@@ -171,7 +174,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
     specials: result.specials,
     originalSender: 'web-form',
     originalMessageId: '',
-    createdAt: new Date().toISOString(),
+    createdAt,
     image: sourceImage,
     reviewerMode: true,
     submissionSource: 'web',
@@ -188,9 +191,10 @@ export default async (req: Request, context: Context): Promise<Response> => {
   }
 
   const messageId = `<batch-${batchId}@copperlineeatery.com>`;
-  const body = buildReviewerBody(result.specials, note, credit);
+  const link = approveUrl(batchId, createdAt);
+  const body = buildReviewerBody(result.specials, note, credit, link);
   const cid = `specials-source-${batchId.replace(/-/g, '')}`;
-  const htmlBody = buildHtmlBody(body, cid);
+  const htmlBody = buildHtmlBody(body, cid, link);
 
   try {
     const client = new ServerClient(token);
@@ -210,6 +214,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
         },
       ],
       Headers: [{ Name: 'Message-ID', Value: messageId }],
+      TrackLinks: Models.LinkTrackingOptions.None, // the approve link must not pass through a tracking redirect
       MessageStream: 'outbound',
     });
   } catch (e) {
