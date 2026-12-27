@@ -139,15 +139,16 @@ function bigPhotoPage(token: string): Response {
 <title>Specials board photo - The Copperline Eatery</title>
 <style>
 *{margin:0;padding:0}
-body{background:#264653}
-main{height:100vh;height:100dvh;overflow:auto}
-a{position:fixed;left:12px;top:12px;padding:12px 18px;border-radius:8px;background:#C1121F;color:#fff;font:1rem Georgia,serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-img{display:block;width:max(100vw,1200px);max-width:none;height:auto}
+body{background:#264653;height:100vh;height:100dvh;display:flex;flex-direction:column}
+main{flex:1;min-height:0;overflow:auto}
+header{padding:10px 12px}
+a{display:inline-block;padding:12px 18px;border-radius:8px;background:#C1121F;color:#fff;font:1rem Georgia,serif;text-decoration:none}
+img{display:block;width:max(100vw,900px);max-width:none;height:auto}
 </style>
 </head>
 <body>
+<header><a href="/specials-approve?t=${t}">Back to the list</a></header>
 <main><img src="/specials-approve?t=${t}&amp;photo=1" alt="The specials board photo that was sent in"></main>
-<a href="/specials-approve?t=${t}">Back to the list</a>
 </body>
 </html>`,
   );
@@ -196,7 +197,7 @@ function confirmPage(pending: PendingBatch, token: string): Response {
     : '';
   return page(
     200,
-    'Publish this specials board?',
+    `Publish this specials ${photo ? 'board' : 'list'}?`,
     `${photo ? 'Photo' : 'List'} sent ${sentIn}`,
     `<div class="board${photo ? '' : ' no-photo'}">
 ${photo}
@@ -205,10 +206,14 @@ ${photo}
 ${items}
 </ul>
 ${credit ? `<p class="credit">${photo ? 'The specials page will also say' : 'This line goes up with the list'}: "Thank you, ${escapeHtml(credit)}, for helping keep our specials board updated!"</p>` : ''}
-<p class="effect">${photo ? 'Check the list against the photo. Pressing the button puts the photo and this list on the public specials page.' : 'Open the email to compare the list with the photo. Pressing the button puts this list on the public specials page.'} It also posts the board to the restaurant's Facebook page, unless a board already went up there this week.</p>
+<p class="effect">${
+      photo
+        ? "Check the list against the photo. Pressing the button puts the photo and this list on the public specials page. It also posts the board to the restaurant's Facebook page, unless a board already went up there this week."
+        : "This list came in without a photo we can show, so check it against the board itself. Pressing the button puts this list on the public specials page. The restaurant's Facebook page gets the list too, with a link to the specials page, unless a board already went up there this week."
+    }</p>
 <form method="post" action="/specials-approve">
 <input type="hidden" name="t" value="${escapeHtml(token)}">
-<button class="btn" type="submit">Publish this board</button>
+<button class="btn" type="submit">Publish this ${photo ? 'board' : 'list'}</button>
 </form>
 <p class="wrong">Something wrong? Do not press the button. Reply to the review email with the correction, and you will get a new email with a new link.</p>
 </div>
@@ -227,8 +232,8 @@ async function noLongerWaiting(batchId: string): Promise<Response> {
       : 'Look at the specials page to see which board is up now.';
   return message(
     410,
-    'This board is no longer waiting',
-    `It was turned down with a NO, or a corrected list took its place. ${now}\nIf you sent a correction, use the link in the newest email. To start over, send a new photo with the button below.`,
+    'This board will not be published from this link',
+    `Someone replied NO to it, or a corrected list took its place. ${now}\nIf you sent a correction, use the link in the newest email. To start over, send a new photo with the button below.`,
     NEW_PHOTO_BUTTON,
   );
 }
@@ -258,7 +263,7 @@ export default async (req: Request, _context: Context): Promise<Response> => {
       ? message(
           410,
           'This link has expired',
-          'The link works for 7 days after the photo is sent, and that time is up. Opening it changed nothing.\nIf you still have a board to put up, send a new photo with the button below. A new email with a new link then goes to the people who approve the boards.',
+          'The link works for 7 days after the photo is sent, and that time is up. Opening it changed nothing.\nIf you still have a board to put up, send a new photo with the button below. A new email with a new link is then sent out for approval.',
           NEW_PHOTO_BUTTON,
         )
       : message(403, 'This link is not valid', 'Nothing was published. Part of the link may be missing. Open it again from the review email, or reply YES to that email instead.');
@@ -288,7 +293,7 @@ export default async (req: Request, _context: Context): Promise<Response> => {
       return message(
         409,
         'A newer board is already on the website',
-        'Nothing was changed, and most likely there is nothing for you to do. If you would rather have the older board up, reply YES to the email for that board.',
+        'This link is for an older board, so nothing was changed. If you would rather have the older board up, reply YES to the email for that board.',
       );
     }
 
@@ -307,14 +312,14 @@ export default async (req: Request, _context: Context): Promise<Response> => {
     return message(
       200,
       'The board is published',
-      'The website updates in a minute or two. If no board has gone up on the Facebook page this week, the Facebook post goes up on its own. There is nothing else to do.',
+      'The website updates in a minute or two. There is nothing else to do.\nThe Facebook page gets one board a week. If this board\'s week has none yet, this one is posted there automatically.',
     );
   } catch (e) {
     console.error('Approve link failed:', e);
     return message(
       502,
-      'We could not finish that',
-      'The board may not be published. Wait a minute, then open the link in the email again. It will tell you if the board is already published, or let you try once more.',
+      'Something went wrong',
+      'The board might not be on the website yet. Wait a minute, then open the link in the email again. It will tell you if the board is already published, or let you try once more.',
     );
   }
 };

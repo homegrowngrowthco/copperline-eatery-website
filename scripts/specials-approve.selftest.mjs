@@ -240,6 +240,7 @@ check('the bigger photo is private, runs no script and publishes nothing',
   big.status === 200 && big.headers.get('cache-control') === 'no-store' && big.headers.get('referrer-policy') === 'no-referrer' &&
   big.headers.get('content-security-policy').includes("default-src 'none'") && !/<script|<form/i.test(bigText) &&
   bigText.includes(`src="/specials-approve?t=${token}&amp;photo=1"`) && commits.length === 0 && isPending(A), big.status);
+check('the way back sits in its own bar above the bigger photo', /<header><a [^>]+>Back to the list<\/a><\/header>\s*<main><img /.test(bigText) && !bigText.includes('position:fixed'));
 big = await photoAt(`${token.slice(0, -1)}${token.endsWith('A') ? 'B' : 'A'}`, 'big');
 bigText = await big.text();
 check('no bigger photo without a valid token', big.status === 403 && !bigText.includes('photo=1') && big.headers.get('cache-control') === 'no-store', big.status);
@@ -254,12 +255,12 @@ addPending(B, 3 * HOUR, { image: { content: PIXEL, contentType: 'text/html', nam
 const odd = lib.createApproveToken(B, new Date(Date.now() - 3 * HOUR).toISOString());
 ph = await photoAt(odd);
 r = await get(odd);
-check('a stored file that is not an image is never served', ph.status === 404 && !r.text.includes('photo=1') && r.text.includes('Open the email to compare') && /<p>List sent /.test(r.text) && r.text.includes('This line goes up with the list:'), ph.status);
+check('a stored file that is not an image is never served', ph.status === 404 && !r.text.includes('photo=1') && r.text.includes('This list came in without a photo we can show') && r.text.includes('Publish this list</button>') && /<p>List sent /.test(r.text) && r.text.includes('This line goes up with the list:'), ph.status);
 const queryPost = await approveFn.default(new Request(`${AT}?t=${token}`, { method: 'POST' }), {});
 check('a POST with the token only in the address publishes nothing', queryPost.status === 403 && commits.length === 0);
 
 r = await post(token);
-check('POST with a valid token publishes', r.status === 200 && r.text.includes('<h1>The board is published</h1>') && r.text.includes('Facebook') && commits.length === 1, r.status);
+check('POST with a valid token publishes', r.status === 200 && r.text.includes('<h1>The board is published</h1>') && r.text.includes('The Facebook page gets one board a week.') && commits.length === 1, r.status);
 const linkCommit = commits[0];
 check('the published board carries the list, photo, credit and submit date',
   linkCommit.specials.length === 2 && linkCommit.board?.key.endsWith(`${A}.png`) && linkCommit.credit?.name === 'Sam' &&
@@ -394,7 +395,7 @@ reset();
 batch = addPending(A, 6 * DAY);
 live.json.updatedAt = new Date(Date.now() - HOUR).toISOString();
 r = await post(lib.createApproveToken(A, batch.createdAt));
-check("last week's link does not replace a newer board", r.status === 409 && commits.length === 0 && isPending(A), r.status);
+check("last week's link does not replace a newer board", r.status === 409 && r.text.includes('This link is for an older board, so nothing was changed.') && commits.length === 0 && isPending(A), r.status);
 
 // ---- the YES reply ---------------------------------------------------------
 
