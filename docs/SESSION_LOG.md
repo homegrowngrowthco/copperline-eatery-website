@@ -6,6 +6,13 @@ Merged from CLAUDE.md `## Session Log` + STATUS.md `### Session N` entries on 20
 
 ---
 
+### Op #2004 - 2026-12-27 - approve link and one reminder for a specials board nobody's YES reached
+**Why:** Ian's YES of 2026-12-12 never reached the inbound mail service (claude-projects-ops #154), so that board sat unpublished until it was put up by hand. The cause is not known: the Netlify function log was not read in this session (the check for a CLI login was refused), and Ian's Postmark screenshots show no inbound message on 12-12 or 12-13.
+**Built:** a signed link in every review email to `/specials-approve` (`netlify/functions/specials-approve.ts`). GET and HEAD show the board and a Publish button; only the button's POST publishes. The YES block of `inbound-email.ts` moved into `publishPendingBatch()` (`lib/approve.ts`), which both paths call; a claim record in the `specials-publish-claims` store makes a board publish once. Token: batch id plus 7-day expiry, HMAC-SHA256 with a key derived from `POSTMARK_SERVER_TOKEN`, so no new secret. The link also refuses once a newer board is on the site; the YES reply keeps its old behaviour there. `specials-reminder.ts` (hourly, production only) sends one reminder when the newest board has waited 2 to 48 hours. Link tracking is off on the review emails.
+**Verify:** `npm run qa:approve` (new, 53 checks on the real handlers against in-memory Blobs, GitHub, Postmark and Claude), `qa:intake`, `qa:functions`; the first two and the function check now run on pull requests. Not exercised: a real email, a real publish, Netlify's own scheduler.
+**Not covered:** corrections and NO still need a reply that arrives; a review email that itself is not delivered; Google Business Profile posting.
+**Revert:** `git revert` the squash commit through a pull request. Links already sent then show the site's 404 page; YES replies keep working.
+
 ### Op #1988 - 2026-12-23 - PR 62 merged and live: all 11 Dependabot alerts closed
 **Shipped:** PR 62 squash-merged on Ian's go (`655865b`). vite 8.3.6 to 8.4.5 (alert 37, critical, dev server RCE) and semver 7.8.5 to 7.8.6 (alert 38): lockfile only, inside their parents' ranges. domutils 3.2.2 to 4.1.2 (alerts 39 to 44) and css-what 7.0.0 to 8.1.0 (alerts 34 to 36) through `overrides` in package.json (svgo gets css-select ^7), because svgo 4.1.0, the newest, still pins css-select ^6 and no patched domutils 3.x or css-what 7.x exists. **Drop the override once svgo moves to css-select 7.**
 **Reach:** none of the four ship. An esbuild metafile check of the four functions shows 0 of the 4 packages in any bundle (the same check finds @netlify/blobs and postmark). svgo runs only when astro.config sets `svgoOptimizer`, which this site does not, and the repo has no SVG files.

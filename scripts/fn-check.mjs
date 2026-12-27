@@ -1,4 +1,4 @@
-// Function verification harness: bundle both Netlify functions with esbuild
+// Function verification harness: bundle the Netlify functions with esbuild
 // (mirrors zip-it-and-ship-it) then invoke the handlers on side-effect-free
 // paths: GET -> 405 for both; POST without basic auth -> 401 (inbound-email).
 import { build } from 'esbuild';
@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const outDir = mkdtempSync(join(tmpdir(), 'fn-check-'));
-const fns = ['inbound-email', 'submit-specials', 'submission-created', 'specials-board'];
+const fns = ['inbound-email', 'submit-specials', 'submission-created', 'specials-board', 'specials-approve', 'specials-reminder'];
 
 for (const fn of fns) {
   await build({
@@ -29,7 +29,7 @@ const checks = [];
 for (const fn of fns) {
   const mod = await import(pathToFileURL(join(outDir, `${fn}.mjs`)).href);
   if (typeof mod.default !== 'function') throw new Error(`${fn}: no default handler export`);
-  if (fn === 'specials-board') continue; // GET is its supported method; checked separately below.
+  if (['specials-board', 'specials-approve', 'specials-reminder'].includes(fn)) continue; // no GET-is-405 rule; checked separately below.
   const resGet = await mod.default(new Request('http://localhost/x', { method: 'GET' }), { ip: '127.0.0.1' });
   checks.push([`${fn} GET`, resGet.status, 405]);
 }
@@ -130,6 +130,17 @@ const resBoardPost = await board.default(new Request('http://localhost/specials-
 checks.push(['specials-board POST', resBoardPost.status, 405]);
 const resBoardEmptyKey = await board.default(new Request('http://localhost/specials-board/', { method: 'GET' }), {});
 checks.push(['specials-board GET empty key', resBoardEmptyKey.status, 404]);
+
+// specials-approve: a link with no valid signature stops before any I/O, on GET
+// and on POST. specials-reminder: no mail settings = no I/O. The full flows are
+// in scripts/specials-approve.selftest.mjs.
+const approve = await import(pathToFileURL(join(outDir, 'specials-approve.mjs')).href);
+const approveAt = 'http://localhost/specials-approve';
+checks.push(['specials-approve GET no token', (await approve.default(new Request(approveAt), {})).status, 403]);
+checks.push(['specials-approve POST no token', (await approve.default(new Request(approveAt, { method: 'POST' }), {})).status, 403]);
+checks.push(['specials-approve PUT', (await approve.default(new Request(approveAt, { method: 'PUT' }), {})).status, 405]);
+const reminder = await import(pathToFileURL(join(outDir, 'specials-reminder.mjs')).href);
+checks.push(['specials-reminder w/o env', (await reminder.default()).status, 200]);
 
 let fail = 0;
 for (const [name, got, want] of checks) {
