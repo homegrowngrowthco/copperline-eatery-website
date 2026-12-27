@@ -420,6 +420,8 @@ async function handleNewPhoto(inbound: PostmarkInbound, trusted: boolean) {
   }
 }
 
+const BATCH_BUSY =
+  'This board is being published right now. If it is not on the website in 5 minutes, reply YES again.';
 const BATCH_GONE =
   'That batch has already been published, discarded, or expired. If you need to update specials again, send a fresh photo or use the specials form.';
 
@@ -450,9 +452,10 @@ async function handleConfirmationReply(batchId: string, inbound: PostmarkInbound
   console.log(`First line for intent detection: ${JSON.stringify(firstLine)}`);
 
   if (YES_PATTERN.test(firstLine)) {
-    // Anything but 'published' means the approve link got there first.
-    if ((await publishPendingBatch(pending)) !== 'published') {
-      await safeReply(inbound, BATCH_GONE);
+    // Not 'published' = the approve link got there first, or a run is still at it.
+    const result = await publishPendingBatch(pending);
+    if (result !== 'published') {
+      await safeReply(inbound, result === 'busy' ? BATCH_BUSY : BATCH_GONE);
       return;
     }
     const count = pending.specials.length;

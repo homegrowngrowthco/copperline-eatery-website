@@ -4,9 +4,11 @@ import {
   PENDING_STORE,
   PENDING_TTL_MS,
   commitSpecialsToRepo,
+  readLiveBoard,
   storeBoardPhoto,
   type Credit,
   type Special,
+  type SpecialsFile,
 } from './specials';
 
 // The one publish step for a waiting board, shared by the YES reply
@@ -117,6 +119,18 @@ export async function getPendingBatch(batchId: string): Promise<PendingBatch | n
   return (await readJson<PendingBatch>(PENDING_STORE, batchId))?.data ?? null;
 }
 
+// Is this very board on the site? The published photo's key carries the batch id.
+// Failing that, the same submit time and the same list. The time alone is not
+// enough: a corrected list keeps the time of the board it replaces.
+export function isLiveBoard(live: SpecialsFile | undefined, pending: PendingBatch): boolean {
+  if (!live) return false;
+  if (live.board?.key.includes(pending.batchId)) return true;
+  return (
+    new Date(live.updatedAt).getTime() === new Date(pending.createdAt).getTime() &&
+    JSON.stringify(live.specials) === JSON.stringify(pending.specials)
+  );
+}
+
 // ---- publish once ----------------------------------------------------------
 
 // One small record per published board, kept apart from the waiting boards (whose
@@ -148,28 +162,29 @@ async function claimPublish(batchId: string): Promise<'claimed' | 'published' | 
 }
 
 // Photo, commit, then drop the waiting board. 'published' = this call did it;
-// 'already' and 'busy' = another YES did or is doing it, nothing was changed.
-// A failure frees the claim and throws, so the same board can be approved again.
+// 'already' = it is on the site; 'busy' = another run holds the claim, or died
+// holding it less than 5 minutes ago, so the board may not be up yet.
+// A failure frees the claim and throws, so the same board can be approved again,
+// unless GitHub saved the commit and only its answer was lost.
 export async function publishPendingBatch(pending: PendingBatch): Promise<'published' | 'already' | 'busy'> {
   const { batchId } = pending;
   const claims = getStore(PUBLISH_CLAIM_STORE);
   const claim = await claimPublish(batchId);
   if (claim !== 'claimed') return claim === 'published' ? 'already' : 'busy';
 
+  // An earlier run may have committed this board and then died or lost the answer.
+  // Committing it again would re-date it and archive it twice.
+  let result: 'published' | 'already' = 'published';
   try {
-    const board = pending.image
-      ? await storeBoardPhoto({ batchId, content: pending.image.content, contentType: pending.image.contentType })
-      : undefined;
-    await commitSpecialsToRepo({
-      specials: pending.specials,
-      board,
-      credit: pending.credit ?? null,
-      source: pending.reviewerMode ? 'customer' : 'staff',
-      submittedAt: pending.createdAt,
-    });
+    if (isLiveBoard(await readLiveBoard(), pending)) result = 'already';
+    else await commitBoard(pending);
   } catch (e) {
-    await claims.delete(batchId).catch((err) => console.error('Could not free the publish claim:', err));
-    throw e;
+    const landed = await readLiveBoard().then((live) => isLiveBoard(live, pending)).catch(() => false);
+    if (!landed) {
+      await claims.delete(batchId).catch((err) => console.error('Could not free the publish claim:', err));
+      throw e;
+    }
+    console.warn('The commit call failed but the board is live:', e);
   }
 
   // The board is live from here on, so a clean-up failure must not read as a failed publish.
@@ -178,5 +193,19 @@ export async function publishPendingBatch(pending: PendingBatch): Promise<'publi
   await getStore(PENDING_STORE)
     .delete(batchId)
     .catch((e) => console.error('Could not remove the published batch:', e));
-  return 'published';
+  return result;
+}
+
+async function commitBoard(pending: PendingBatch): Promise<void> {
+  const { batchId } = pending;
+  const board = pending.image
+    ? await storeBoardPhoto({ batchId, content: pending.image.content, contentType: pending.image.contentType })
+    : undefined;
+  await commitSpecialsToRepo({
+    specials: pending.specials,
+    board,
+    credit: pending.credit ?? null,
+    source: pending.reviewerMode ? 'customer' : 'staff',
+    submittedAt: pending.createdAt,
+  });
 }

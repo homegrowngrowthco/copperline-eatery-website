@@ -7,13 +7,18 @@ import { pathToFileURL } from 'node:url';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { mock } from 'node:test';
+
+// A fixed clock (Saturday noon Eastern), so quiet hours do not depend on when this runs.
+const NOON = Date.parse('2026-12-19T17:00:00Z');
+mock.timers.enable({ apis: ['Date'], now: NOON });
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
 
 // ---- stand-ins -------------------------------------------------------------
 
-let blobs, staleEdge, live, commits, emails, failNextCommit, claudeReply, etagSeq = 0;
+let blobs, staleEdge, live, commits, emails, failNextCommit, loseCommitAnswer, failReadsAfterCommit, mailFailure, claudeReply, etagSeq = 0;
 function reset() {
   blobs = new Map(); // "/site:<store>/<key>" -> { body, etag, meta }
   staleEdge = null; // a snapshot the non-strong host serves, to imitate Blobs lag
@@ -21,6 +26,9 @@ function reset() {
   commits = [];
   emails = [];
   failNextCommit = false;
+  loseCommitAnswer = false; // GitHub saves the commit but answers 500
+  failReadsAfterCommit = 0; // and this many reads after it fail too
+  mailFailure = null; // 'network' or an HTTP status
   claudeReply = null;
 }
 const jsonRes = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -63,6 +71,10 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.hostname === 'edge.test' || url.hostname === 'strong.test') return blobsFetch(url, method, headers, body);
   if (url.hostname === 'api.github.com') {
     if (method === 'GET') {
+      if (commits.length && failReadsAfterCommit > 0) {
+        failReadsAfterCommit--;
+        return jsonRes({ message: 'stub outage' }, 500);
+      }
       return jsonRes({ type: 'file', sha: live.sha, content: Buffer.from(JSON.stringify(live.json)).toString('base64') });
     }
     if (failNextCommit) {
@@ -73,10 +85,16 @@ globalThis.fetch = async (input, init = {}) => {
     if (put.sha !== live.sha) return jsonRes({ message: 'sha does not match' }, 409);
     live = { sha: `s${commits.length + 1}`, json: JSON.parse(Buffer.from(put.content, 'base64').toString('utf8')) };
     commits.push({ ...live.json, message: put.message });
+    if (loseCommitAnswer) {
+      loseCommitAnswer = false;
+      return jsonRes({ message: 'stub: saved, answer lost' }, 500);
+    }
     return jsonRes({ content: {}, commit: {} });
   }
   if (url.hostname === 'api.postmarkapp.com') {
     emails.push(JSON.parse(body));
+    if (mailFailure === 'network') throw new TypeError('stub: connection lost');
+    if (mailFailure) return jsonRes({ ErrorCode: 300, Message: 'stub refusal' }, mailFailure);
     return jsonRes({ ErrorCode: 0, Message: 'OK', MessageID: 'm', To: '', SubmittedAt: '' });
   }
   if (url.hostname === 'api.anthropic.com' && claudeReply) {
@@ -197,7 +215,7 @@ let token = lib.createApproveToken(A, batch.createdAt);
 
 let r = await get(token);
 check('GET shows the confirm page', r.status === 200 && r.text.includes('Publish this specials board?') && r.text.includes('method="post"'), r.status);
-check('GET escapes board text', r.text.includes('Asparagus &lt;Benedict&gt;, $14.00') && !r.text.includes('<Benedict>'));
+check('GET escapes board text', r.text.includes('Asparagus &lt;Benedict&gt;<i>$14.00</i>') && !r.text.includes('<Benedict>'));
 check('GET publishes nothing (a scanner opening the link)', commits.length === 0 && isPending(A));
 r = await get(token, 'HEAD');
 check('HEAD publishes nothing', r.status === 200 && commits.length === 0 && isPending(A));
@@ -205,18 +223,33 @@ r = await get(token);
 check('the page is private: no cache, no referrer, no index, no framing',
   r.headers.get('cache-control') === 'no-store' && r.headers.get('referrer-policy') === 'no-referrer' &&
   r.headers.get('x-robots-tag').includes('noindex') && r.headers.get('x-frame-options') === 'DENY');
-check('the page runs no script', !/<script/i.test(r.text) && r.headers.get('content-security-policy').includes("default-src 'none'"));
+const csp = r.headers.get('content-security-policy');
+check('the page runs no script and loads only from the site', !/<script/i.test(r.text) && csp.includes("default-src 'none'") && csp.includes("img-src 'self'; font-src 'self'") && !csp.includes('script-src') && !/(src|href)="?(https?:)?\/\//.test(r.text));
+check('the page says the board also goes to Facebook', r.text.includes("posts the board to the restaurant's Facebook page"));
+
+// The photo, for a valid token only.
+const photoAt = async (t) => approveFn.default(new Request(`${AT}?t=${t}&photo=1`), {});
+check('the page shows the photo from the site itself', r.text.includes(`<img src="/specials-approve?t=${token}&amp;photo=1"`));
+let ph = await photoAt(token);
+check('the photo address serves the photo, uncached', ph.status === 200 && ph.headers.get('content-type') === 'image/png' && ph.headers.get('cache-control') === 'no-store' && Buffer.from(await ph.arrayBuffer()).toString('base64') === PIXEL);
+ph = await photoAt(`${token.slice(0, -1)}${token.endsWith('A') ? 'B' : 'A'}`);
+check('no photo without a valid token', ph.status === 403 && ph.headers.get('content-type').startsWith('text/html'), ph.status);
+addPending(B, 3 * HOUR, { image: { content: PIXEL, contentType: 'text/html', name: 'x' } });
+const odd = lib.createApproveToken(B, new Date(Date.now() - 3 * HOUR).toISOString());
+ph = await photoAt(odd);
+r = await get(odd);
+check('a stored file that is not an image is never served', ph.status === 404 && !r.text.includes('photo=1') && r.text.includes('Open the email to compare'), ph.status);
 const queryPost = await approveFn.default(new Request(`${AT}?t=${token}`, { method: 'POST' }), {});
 check('a POST with the token only in the address publishes nothing', queryPost.status === 403 && commits.length === 0);
 
 r = await post(token);
-check('POST with a valid token publishes', r.status === 200 && r.text.includes('<h1>Published</h1>') && commits.length === 1, r.status);
+check('POST with a valid token publishes', r.status === 200 && r.text.includes('<h1>The board is published</h1>') && r.text.includes('Facebook') && commits.length === 1, r.status);
 const linkCommit = commits[0];
 check('the published board carries the list, photo, credit and submit date',
   linkCommit.specials.length === 2 && linkCommit.board?.key.endsWith(`${A}.png`) && linkCommit.credit?.name === 'Sam' &&
   linkCommit.source === 'customer' && linkCommit.updatedAt === batch.createdAt, linkCommit);
 check('the old board went to the archive', linkCommit.history?.[0]?.specials[0].name === 'Old Hash');
-check('the waiting copy is gone', !isPending(A));
+check('the waiting copy and its photo address are gone', !isPending(A) && (await photoAt(token)).status === 404);
 r = await post(token);
 check('a second click does nothing and says so', r.status === 200 && r.text.includes('already published') && commits.length === 1);
 r = await get(token);
@@ -229,7 +262,7 @@ reset();
 batch = addPending(A, 3 * HOUR);
 token = lib.createApproveToken(A, batch.createdAt);
 const both = await Promise.all([post(token), post(token)]);
-check('two clicks at once publish once', commits.length === 1 && both.filter((x) => x.text.includes('<h1>Published</h1>')).length === 1, both.map((x) => x.status));
+check('two clicks at once publish once', commits.length === 1 && both.filter((x) => x.text.includes('<h1>The board is published</h1>')).length === 1, both.map((x) => x.status));
 reset();
 batch = addPending(A, 3 * HOUR);
 token = lib.createApproveToken(A, batch.createdAt);
@@ -263,10 +296,51 @@ token = lib.createApproveToken(A, batch.createdAt);
 const claimAt = (ms) => blobs.set(`site:specials-publish-claims/${A}`, { body: JSON.stringify({ state: 'publishing', at: new Date(Date.now() - ms).toISOString() }), etag: '"c1"' });
 claimAt(60 * 1000);
 r = await post(token);
-check('a publish in progress blocks a second one', r.status === 409 && commits.length === 0, r.status);
+check('a publish in progress blocks a second one', r.status === 409 && commits.length === 0 && r.text.includes('5 minutes'), r.status);
+await reply(A, 'YES');
+check('a YES reply meanwhile is told to wait and try again, not that it is published',
+  emails.at(-1).TextBody === 'This board is being published right now. If it is not on the website in 5 minutes, reply YES again.' && commits.length === 0 && isPending(A), emails.at(-1).TextBody);
 claimAt(10 * 60 * 1000);
 r = await post(token);
 check('a publish that died 10 minutes ago does not block', r.status === 200 && commits.length === 1, r.status);
+
+reset();
+addPending(A, 3 * HOUR);
+claimAt(10 * 60 * 1000);
+await reply(A, 'YES');
+check('the YES reply 5 minutes later publishes', commits.length === 1 && emails.at(-1).TextBody.startsWith('Published 2 specials.'));
+
+// GitHub saved the commit but its answer was lost.
+reset();
+batch = addPending(A, 3 * HOUR);
+token = lib.createApproveToken(A, batch.createdAt);
+loseCommitAnswer = true;
+r = await post(token);
+check('a commit whose answer was lost still reads as published', r.status === 200 && r.text.includes('The board is published') && commits.length === 1 && !isPending(A), r.status);
+
+for (const [how, again] of [['opening the link', () => get(token)], ['pressing again', () => post(token)]]) {
+  reset();
+  batch = addPending(A, 3 * HOUR);
+  token = lib.createApproveToken(A, batch.createdAt);
+  loseCommitAnswer = true;
+  failReadsAfterCommit = 1;
+  r = await post(token);
+  const first = r.status;
+  r = await again();
+  check(`commit saved, GitHub then down: ${how} says already published, no second commit`,
+    first === 502 && r.status === 200 && r.text.includes('already published') && commits.length === 1, [first, r.status, commits.length]);
+}
+await reply(A, 'YES');
+check('a YES reply then makes no second commit and no duplicate archive entry',
+  commits.length === 1 && live.json.updatedAt === batch.createdAt && live.json.history.length === 1 && emails.at(-1).TextBody === GONE && !isPending(A), commits.length);
+
+// Same, but the reviewer then corrects the list: same submit time, another list.
+reset();
+batch = addPending(A, 3 * HOUR);
+live.json = { updatedAt: batch.createdAt, specials: batch.specials, board: { key: `2026-12-19-${A}.png`, contentType: 'image/png' } };
+addPending(B, 3 * HOUR, { specials: [{ name: 'Fresh Fruit Cup', description: null, price: '$5' }] });
+r = await post(lib.createApproveToken(B, batch.createdAt));
+check('a corrected list with the same submit time still publishes', r.status === 200 && commits.length === 1 && commits[0].specials.length === 1, r.status);
 
 // ---- tokens that must not publish ------------------------------------------
 
@@ -394,6 +468,7 @@ await reminderFn.default();
 await reminderFn.default();
 check('one reminder, once, to the reviewers', emails.length === 1 && emails[0].To === 'one@example.com, two@example.com', emails.length);
 check('it has the link and publishes nothing', emails[0].TextBody.includes(lib.createApproveToken(A, batch.createdAt)) && commits.length === 0 && isPending(A));
+check('it promises no more than it does', emails[0].TextBody.includes('You will not get another reminder for this list.') && !emails[0].TextBody.includes('only reminder'));
 check('it has its own Message-ID', emails[0].Headers[0].Value === `<batch-${A}@reminder.copperlineeatery.com>`);
 await reply(A, 'YES', 'reminder.copperlineeatery.com');
 check('a YES reply to the reminder publishes', commits.length === 1);
@@ -412,6 +487,44 @@ reset();
 addPending(A, 5 * HOUR, { emailedAt: new Date().toISOString() });
 await reminderFn.default();
 check('a list corrected just now: no reminder yet', emails.length === 0);
+
+reset();
+addPending(A, 3 * HOUR);
+addPending(B, HOUR / 2);
+await reminderFn.default();
+check('a photo sent 30 minutes ago does not hide a 3-hour-old board', emails.length === 1 && emails[0].Headers[0].Value.includes(A), emails.length);
+reset();
+addPending(A, 6 * HOUR);
+addPending(B, 3 * HOUR);
+await reminderFn.default();
+await reminderFn.default();
+check('of two overdue boards only the newest is reminded', emails.length === 1 && emails[0].Headers[0].Value.includes(B), emails.length);
+
+for (const [how, failure, sends] of [['the connection drops', 'network', 1], ['Postmark answers 500', 500, 1], ['Postmark refuses it (422)', 422, 2]]) {
+  reset();
+  addPending(A, 3 * HOUR);
+  mailFailure = failure;
+  await reminderFn.default();
+  mailFailure = null;
+  await reminderFn.default();
+  check(`${how}: ${sends === 1 ? 'the reminder is not sent again' : 'the next run tries again'}`, emails.length === sends, emails.length);
+}
+
+for (const [when, iso, sends] of [
+  ['8:59 pm winter', '2026-12-20T01:59:00Z', 1],
+  ['9:00 pm winter', '2026-12-20T02:00:00Z', 0],
+  ['midnight winter', '2026-12-20T05:00:00Z', 0],
+  ['7:59 am winter', '2026-12-20T12:59:00Z', 0],
+  ['8:00 am winter', '2026-12-20T13:00:00Z', 1],
+  ['7:59 am summer', '2026-07-18T11:59:00Z', 0],
+  ['8:00 am summer', '2026-07-18T12:00:00Z', 1],
+]) {
+  mock.timers.setTime(Date.parse(iso));
+  reset();
+  addPending(A, 5 * HOUR);
+  await reminderFn.default();
+  check(`quiet hours: ${when} Eastern ${sends ? 'sends' : 'waits'}`, emails.length === sends, emails.length);
+}
 
 process.stdout.write(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

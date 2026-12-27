@@ -353,15 +353,14 @@ function repoTarget(): { octokit: Octokit; owner: string; repo: string; branch: 
   return { octokit: new Octokit({ auth: token }), owner, repo, branch };
 }
 
-// The date on the board that is on the site now (undefined = no readable board).
-// Read only: the approve link and the reminder use it to leave a board alone
-// once a newer one is up.
-export async function readLiveUpdatedAt(): Promise<string | undefined> {
+// The board that is on the site now (undefined = no readable board). Read only:
+// used to tell whether a waiting board, or a newer one, is already up.
+export async function readLiveBoard(): Promise<SpecialsFile | undefined> {
   const { octokit, owner, repo, branch } = repoTarget();
   try {
     const { data } = await octokit.repos.getContent({ owner, repo, path: SPECIALS_DATA_PATH, ref: branch });
     if (Array.isArray(data) || !('content' in data) || typeof data.content !== 'string') return undefined;
-    return (JSON.parse(Buffer.from(data.content, 'base64').toString('utf8')) as SpecialsFile).updatedAt;
+    return JSON.parse(Buffer.from(data.content, 'base64').toString('utf8')) as SpecialsFile;
   } catch (e) {
     if ((e as { status?: number }).status === 404 || e instanceof SyntaxError) return undefined;
     throw e;

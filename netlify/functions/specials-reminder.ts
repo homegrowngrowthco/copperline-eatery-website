@@ -1,8 +1,8 @@
 import type { Config } from '@netlify/functions';
 import { getStore } from '@netlify/blobs';
 import { ServerClient, Models } from 'postmark';
-import { approveLines, approveUrl, getPendingBatch, linkifyApproveUrl, type PendingBatch } from './lib/approve';
-import { PENDING_STORE, readLiveUpdatedAt } from './lib/specials';
+import { approveLines, approveUrl, getPendingBatch, isLiveBoard, linkifyApproveUrl, type PendingBatch } from './lib/approve';
+import { PENDING_STORE, readLiveBoard } from './lib/specials';
 
 // One reminder for a board nobody has approved (op #2004). Hourly; Netlify runs
 // scheduled functions on the production deploy only. It publishes nothing.
@@ -11,15 +11,31 @@ const REMINDER_STORE = 'specials-reminders';
 const HOUR_MS = 60 * 60 * 1000;
 const REMIND_AFTER_MS = 2 * HOUR_MS;
 const REMIND_UNTIL_MS = 48 * HOUR_MS;
+// No reminder from 9 pm to 8 am Eastern; the first run after 8 am sends it.
+const QUIET_FROM_HOUR = 21;
+const QUIET_UNTIL_HOUR = 8;
 
 const done = (): Response => new Response('OK');
 
-async function newestPending(): Promise<PendingBatch | null> {
+function isQuietHour(): boolean {
+  const hour = Number(
+    new Date().toLocaleString('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }),
+  );
+  return hour >= QUIET_FROM_HOUR || hour < QUIET_UNTIL_HOUR;
+}
+
+// The newest board that has waited long enough. Only the newest, because an older
+// one is most likely a photo that was sent twice; but a photo that came in a
+// moment ago must not hide a board that has been waiting for hours.
+async function newestOverdue(): Promise<PendingBatch | null> {
   const { blobs } = await getStore(PENDING_STORE).list();
   let newest: PendingBatch | null = null;
   for (const { key } of blobs) {
     const batch = await getPendingBatch(key);
-    if (batch?.createdAt && (!newest || batch.createdAt > newest.createdAt)) newest = batch;
+    if (!batch?.createdAt) continue;
+    const waited = Date.now() - new Date(batch.emailedAt || batch.createdAt).getTime();
+    if (waited < REMIND_AFTER_MS || waited > REMIND_UNTIL_MS) continue;
+    if (!newest || batch.createdAt > newest.createdAt) newest = batch;
   }
   return newest;
 }
@@ -45,13 +61,12 @@ export default async (): Promise<Response> => {
     return done();
   }
 
-  // Only the newest board: an older one is most likely a photo that was sent twice.
-  const batch = await newestPending();
+  if (isQuietHour()) return done();
+  const batch = await newestOverdue();
   if (!batch) return done();
-  const waited = Date.now() - new Date(batch.emailedAt || batch.createdAt).getTime();
-  if (waited < REMIND_AFTER_MS || waited > REMIND_UNTIL_MS) return done();
-  const live = await readLiveUpdatedAt();
-  if (live && new Date(live).getTime() >= new Date(batch.createdAt).getTime()) return done();
+  const live = await readLiveBoard();
+  if (isLiveBoard(live, batch)) return done();
+  if (live && new Date(live.updatedAt).getTime() > new Date(batch.createdAt).getTime()) return done();
 
   // The same people the review email went to.
   const recipients = (batch.reviewerMode ? process.env.REVIEWER_EMAILS || '' : batch.originalSender)
@@ -69,12 +84,12 @@ export default async (): Promise<Response> => {
   const n = batch.specials.length;
   const body = [
     `A specials board (${n} item${n === 1 ? '' : 's'}) is still waiting for a yes, so it is not on the website.`,
-    'If you already replied YES, that reply did not arrive.',
+    'If you already replied YES, that reply did not go through.',
     '',
     ...batch.specials.map((s, i) => `${i + 1}. ${s.name}${s.price ? `, ${withDollar(s.price)}` : ''}`),
     ...approveLines(url),
     '',
-    'You can also reply YES to this email to publish it, or NO to discard it. The photo is in the first email. This is the only reminder.',
+    'You can also reply YES to this email to publish it, or NO to discard it. The photo is in the first email. You will not get another reminder for this list.',
   ].join('\n');
 
   try {
@@ -93,8 +108,13 @@ export default async (): Promise<Response> => {
     });
     console.log(`Reminder sent: batch=${batch.batchId}`);
   } catch (e) {
-    console.error('Reminder failed, the next hourly run tries again:', e);
-    await reminders.delete(batch.batchId).catch(() => {});
+    // Try again next hour only when Postmark plainly refused the email (a 4xx).
+    // On a timeout or a 5xx it may have gone out, and a missed reminder is
+    // better than the same one every hour.
+    const status = (e as { statusCode?: number }).statusCode ?? 0;
+    const refused = status >= 400 && status < 500;
+    console.error(refused ? 'Reminder refused, the next hourly run tries again:' : 'Reminder may have been sent, not repeating it:', e);
+    if (refused) await reminders.delete(batch.batchId).catch(() => {});
   }
   return done();
 };
