@@ -227,8 +227,24 @@ const csp = r.headers.get('content-security-policy');
 check('the page runs no script and loads only from the site', !/<script/i.test(r.text) && csp.includes("default-src 'none'") && csp.includes("img-src 'self'; font-src 'self'") && !csp.includes('script-src') && !/(src|href)="?(https?:)?\/\//.test(r.text));
 check('the page says the board also goes to Facebook', r.text.includes("posts the board to the restaurant's Facebook page"));
 
+check('the page says when the photo was sent and what goes up',
+  /<p>Photo sent \w+, \w+ \d+ at /.test(r.text) && r.text.includes('puts the photo and this list on the public specials page') &&
+  r.text.includes('"Thank you, Sam from Chicopee, for helping keep our specials board updated!"'));
+
 // The photo, for a valid token only.
-const photoAt = async (t) => approveFn.default(new Request(`${AT}?t=${t}&photo=1`), {});
+const photoAt = async (t, view = '1') => approveFn.default(new Request(`${AT}?t=${t}&photo=${view}`), {});
+check('the photo links to a bigger one and says so', r.text.includes(`<a href="/specials-approve?t=${token}&amp;photo=big">`) && r.text.includes('Tap the photo to make it bigger.'));
+let big = await photoAt(token, 'big');
+let bigText = await big.text();
+check('the bigger photo is private, runs no script and publishes nothing',
+  big.status === 200 && big.headers.get('cache-control') === 'no-store' && big.headers.get('referrer-policy') === 'no-referrer' &&
+  big.headers.get('content-security-policy').includes("default-src 'none'") && !/<script|<form/i.test(bigText) &&
+  bigText.includes(`src="/specials-approve?t=${token}&amp;photo=1"`) && commits.length === 0 && isPending(A), big.status);
+big = await photoAt(`${token.slice(0, -1)}${token.endsWith('A') ? 'B' : 'A'}`, 'big');
+bigText = await big.text();
+check('no bigger photo without a valid token', big.status === 403 && !bigText.includes('photo=1') && big.headers.get('cache-control') === 'no-store', big.status);
+big = await photoAt(lib.createApproveToken(A, new Date(Date.now() - 8 * DAY).toISOString()), 'big');
+check('no bigger photo once the link has expired', big.status === 410 && !(await big.text()).includes('photo=1'), big.status);
 check('the page shows the photo from the site itself', r.text.includes(`<img src="/specials-approve?t=${token}&amp;photo=1"`));
 let ph = await photoAt(token);
 check('the photo address serves the photo, uncached', ph.status === 200 && ph.headers.get('content-type') === 'image/png' && ph.headers.get('cache-control') === 'no-store' && Buffer.from(await ph.arrayBuffer()).toString('base64') === PIXEL);
@@ -238,7 +254,7 @@ addPending(B, 3 * HOUR, { image: { content: PIXEL, contentType: 'text/html', nam
 const odd = lib.createApproveToken(B, new Date(Date.now() - 3 * HOUR).toISOString());
 ph = await photoAt(odd);
 r = await get(odd);
-check('a stored file that is not an image is never served', ph.status === 404 && !r.text.includes('photo=1') && r.text.includes('Open the email to compare'), ph.status);
+check('a stored file that is not an image is never served', ph.status === 404 && !r.text.includes('photo=1') && r.text.includes('Open the email to compare') && /<p>List sent /.test(r.text) && r.text.includes('This line goes up with the list:'), ph.status);
 const queryPost = await approveFn.default(new Request(`${AT}?t=${token}`, { method: 'POST' }), {});
 check('a POST with the token only in the address publishes nothing', queryPost.status === 403 && commits.length === 0);
 
@@ -249,7 +265,7 @@ check('the published board carries the list, photo, credit and submit date',
   linkCommit.specials.length === 2 && linkCommit.board?.key.endsWith(`${A}.png`) && linkCommit.credit?.name === 'Sam' &&
   linkCommit.source === 'customer' && linkCommit.updatedAt === batch.createdAt, linkCommit);
 check('the old board went to the archive', linkCommit.history?.[0]?.specials[0].name === 'Old Hash');
-check('the waiting copy and its photo address are gone', !isPending(A) && (await photoAt(token)).status === 404);
+check('the waiting copy and its photo address are gone', !isPending(A) && (await photoAt(token)).status === 404 && (await photoAt(token, 'big')).status === 404);
 r = await post(token);
 check('a second click does nothing and says so', r.status === 200 && r.text.includes('already published') && commits.length === 1);
 r = await get(token);
@@ -348,7 +364,7 @@ reset();
 batch = addPending(A, 8 * DAY);
 token = lib.createApproveToken(A, batch.createdAt);
 r = await post(token);
-check('an expired token does not publish', r.status === 410 && commits.length === 0 && r.text.includes('expired'), r.status);
+check('an expired token does not publish', r.status === 410 && commits.length === 0 && r.text.includes('expired') && r.text.includes('href="/submit-specials"') && !/mailto:|\w@\w/.test(r.text), r.status);
 const [id, exp, sig] = token.split('.');
 r = await post(`${id}.${Number(exp) + 30 * 86400}.${sig}`);
 check('a token with its expiry pushed out does not publish', r.status === 403 && commits.length === 0, r.status);
@@ -407,6 +423,10 @@ await reply(A, 'NO');
 check('a NO reply discards', commits.length === 0 && !isPending(A) && emails.at(-1).TextBody.includes('discarding those specials'));
 r = await post(lib.createApproveToken(A, batch.createdAt));
 check('a click after a NO does not publish', r.status === 410 && commits.length === 0, r.status);
+check('it says which board is up and where to send a new photo', r.text.includes('The website now shows the board from Saturday, December 12.') && r.text.includes('href="/submit-specials"') && !r.text.includes('mailto:'));
+live.json.specials = [];
+r = await get(lib.createApproveToken(A, batch.createdAt));
+check('with no board up it sends them to the specials page to look', r.status === 410 && r.text.includes('Look at the specials page to see which board is up now.'));
 
 reset();
 batch = addPending(A, 3 * HOUR);

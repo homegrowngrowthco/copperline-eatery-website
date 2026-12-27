@@ -41,7 +41,8 @@ h1{font:600 2.5rem/1.2 Oswald,sans-serif}
 main{flex:1;width:100%;max-width:1000px;margin:0 auto;padding:40px 20px 56px}
 .board{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:44px;align-items:start}
 .board.no-photo{grid-template-columns:minmax(0,600px);justify-content:center}
-.board>img{width:100%;height:auto;display:block;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.photo{text-align:center;font-size:.95rem}
+.photo img{width:100%;height:auto;display:block;margin-bottom:10px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .items{list-style:none;border-top:2px solid #264653}
 .items li{padding:12px 0;border-bottom:1px solid rgba(38,70,83,.22)}
 .items b{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font:600 1.2rem/1.35 Oswald,sans-serif;color:#264653}
@@ -55,7 +56,9 @@ main{flex:1;width:100%;max-width:1000px;margin:0 auto;padding:40px 20px 56px}
 form .btn{width:100%;font-size:1.1rem;min-height:54px}
 .wrong{margin-top:18px;font-size:.95rem}
 .note{max-width:600px;margin:0 auto;font-size:1.05rem;line-height:1.8}
+.note p+p{margin-top:14px}
 .note .btn{margin-top:26px}
+.note .btn+p{margin-top:18px}
 .foot{background:#264653;color:#F4F1DE;padding:20px;text-align:center;font-size:.88rem}
 .foot a{color:#F4F1DE;white-space:nowrap}
 @media (max-width:767px){
@@ -67,7 +70,7 @@ h1{font-size:1.8rem}
 .band p{font-size:1rem}
 main{padding:26px 20px 44px}
 .board{grid-template-columns:1fr;gap:26px}
-.board>img{max-width:420px;margin:0 auto}
+.photo{max-width:420px;margin:0 auto}
 .note .btn{width:100%}
 }
 `;
@@ -105,6 +108,10 @@ ${bodyHtml}
 <footer class="foot">The Copperline Eatery, 409 Broadway, Chicopee, MA 01020. <a href="tel:${PHONE.replace(/[^+\d]/g, '')}">${PHONE_DISPLAY}</a></footer>
 </body>
 </html>`;
+  return htmlResponse(status, html);
+}
+
+function htmlResponse(status: number, html: string): Response {
   return new Response(html, {
     status,
     headers: {
@@ -116,9 +123,49 @@ ${bodyHtml}
   });
 }
 
+// The board photo at a size where the small prices can be read; drag to see the
+// rest. A page and not the bare image, because a phone shrinks a bare image to
+// the screen width, which is no bigger than the one on the confirm page.
+function bigPhotoPage(token: string): Response {
+  const t = escapeHtml(token);
+  return htmlResponse(
+    200,
+    `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Specials board photo - The Copperline Eatery</title>
+<style>
+*{margin:0;padding:0}
+body{background:#264653}
+main{height:100vh;height:100dvh;overflow:auto}
+a{position:fixed;left:12px;top:12px;padding:12px 18px;border-radius:8px;background:#C1121F;color:#fff;font:1rem Georgia,serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+img{display:block;width:max(100vw,1200px);max-width:none;height:auto}
+</style>
+</head>
+<body>
+<main><img src="/specials-approve?t=${t}&amp;photo=1" alt="The specials board photo that was sent in"></main>
+<a href="/specials-approve?t=${t}">Back to the list</a>
+</body>
+</html>`,
+  );
+}
+
+const SPECIALS_BUTTON = '<a class="btn" href="/specials">See the specials page</a>';
+// The site's own photo form, the way boards come in today.
+const NEW_PHOTO_BUTTON =
+  '<a class="btn" href="/submit-specials">Send a new photo</a><p><a href="/specials">See the specials page</a></p>';
+
 // Every state other than the confirm page: what happened, what to do next, a way back.
-const message = (status: number, title: string, text: string): Response =>
-  page(status, title, '', `<div class="note"><p>${escapeHtml(text)}</p><a class="btn" href="/specials">See the specials page</a></div>`);
+const message = (status: number, title: string, text: string, buttons = SPECIALS_BUTTON): Response =>
+  page(
+    status,
+    title,
+    '',
+    `<div class="note">${text.split('\n').map((p) => `<p>${escapeHtml(p)}</p>`).join('')}${buttons}</div>`,
+  );
 
 const alreadyPublished = (): Response =>
   message(
@@ -143,26 +190,46 @@ function confirmPage(pending: PendingBatch, token: string): Response {
     })
     .join('\n');
   const credit = formatCredit(pending.credit);
-  const photo = photoOf(pending) ? `<img src="/specials-approve?t=${escapeHtml(token)}&amp;photo=1" alt="The specials board photo that was sent in">` : '';
+  const photoUrl = `/specials-approve?t=${escapeHtml(token)}&amp;photo=`;
+  const photo = photoOf(pending)
+    ? `<div class="photo"><a href="${photoUrl}big"><img src="${photoUrl}1" alt="The specials board photo that was sent in"></a><p>Tap the photo to make it bigger.</p></div>`
+    : '';
   return page(
     200,
     'Publish this specials board?',
-    `Sent in ${sentIn}`,
+    `${photo ? 'Photo' : 'List'} sent ${sentIn}`,
     `<div class="board${photo ? '' : ' no-photo'}">
 ${photo}
 <div>
 <ul class="items">
 ${items}
 </ul>
-${credit ? `<p class="credit">Thank-you line: ${escapeHtml(credit)}</p>` : ''}
-<p class="effect">${photo ? 'Check the list against the photo. Pressing the button puts both on the public specials page.' : 'Open the email to compare the list with the photo. Pressing the button puts the list on the public specials page.'} It also posts the board to the restaurant's Facebook page, unless a board already went up there this week.</p>
+${credit ? `<p class="credit">${photo ? 'The specials page will also say' : 'This line goes up with the list'}: "Thank you, ${escapeHtml(credit)}, for helping keep our specials board updated!"</p>` : ''}
+<p class="effect">${photo ? 'Check the list against the photo. Pressing the button puts the photo and this list on the public specials page.' : 'Open the email to compare the list with the photo. Pressing the button puts this list on the public specials page.'} It also posts the board to the restaurant's Facebook page, unless a board already went up there this week.</p>
 <form method="post" action="/specials-approve">
 <input type="hidden" name="t" value="${escapeHtml(token)}">
 <button class="btn" type="submit">Publish this board</button>
 </form>
-<p class="wrong">Something wrong? Do not press the button. Reply to the review email with the correction, and a new link comes back.</p>
+<p class="wrong">Something wrong? Do not press the button. Reply to the review email with the correction, and you will get a new email with a new link.</p>
 </div>
 </div>`,
+  );
+}
+
+// A signed link whose board is gone: discarded with a NO, or replaced by a correction.
+async function noLongerWaiting(batchId: string): Promise<Response> {
+  const live = await readLiveBoard().catch(() => undefined);
+  if (live?.board?.key.includes(batchId)) return alreadyPublished();
+  const day = live?.specials?.length ? new Date(live.updatedAt) : null;
+  const now =
+    day && !Number.isNaN(day.getTime())
+      ? `The website now shows the board from ${day.toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric' })}.`
+      : 'Look at the specials page to see which board is up now.';
+  return message(
+    410,
+    'This board is no longer waiting',
+    `It was turned down with a NO, or a corrected list took its place. ${now}\nIf you sent a correction, use the link in the newest email. To start over, send a new photo with the button below.`,
+    NEW_PHOTO_BUTTON,
   );
 }
 
@@ -188,16 +255,23 @@ export default async (req: Request, _context: Context): Promise<Response> => {
   const check = verifyApproveToken(token);
   if (!check.ok) {
     return check.reason === 'expired'
-      ? message(410, 'This link has expired', 'Nothing was published. A board can be published for 7 days after it is sent in. Send a fresh photo of the board, and a new review email comes back.')
+      ? message(
+          410,
+          'This link has expired',
+          'The link works for 7 days after the photo is sent, and that time is up. Opening it changed nothing.\nIf you still have a board to put up, send a new photo with the button below. A new email with a new link then goes to the people who approve the boards.',
+          NEW_PHOTO_BUTTON,
+        )
       : message(403, 'This link is not valid', 'Nothing was published. Part of the link may be missing. Open it again from the review email, or reply YES to that email instead.');
   }
 
   try {
     // The photo of a waiting board, for the confirm page. Same signed token, never cached.
-    if (!isPost && query.get('photo')) {
+    const photoView = isPost ? null : query.get('photo');
+    if (photoView) {
       const waiting = await getPendingBatch(check.batchId);
       const photo = waiting && photoOf(waiting);
       if (!photo) return new Response('Not found', { status: 404, headers: PRIVATE_HEADERS });
+      if (photoView === 'big') return bigPhotoPage(token);
       return new Response(new Uint8Array(Buffer.from(photo.content, 'base64')), {
         headers: { ...PRIVATE_HEADERS, 'Content-Type': photo.contentType },
       });
@@ -205,13 +279,7 @@ export default async (req: Request, _context: Context): Promise<Response> => {
 
     if (await wasPublished(check.batchId)) return alreadyPublished();
     const pending = await getPendingBatch(check.batchId);
-    if (!pending) {
-      return message(
-        410,
-        'This board is no longer waiting',
-        'It was already published, thrown out, or replaced by a corrected list. If you sent a correction, use the link in the newest email. To start over, send a fresh photo.',
-      );
-    }
+    if (!pending) return noLongerWaiting(check.batchId);
 
     const live = await readLiveBoard();
     if (isLiveBoard(live, pending)) return alreadyPublished();
@@ -220,7 +288,7 @@ export default async (req: Request, _context: Context): Promise<Response> => {
       return message(
         409,
         'A newer board is already on the website',
-        'Nothing was changed, and most likely there is nothing for you to do. If you do want this older board up instead, reply YES to its email.',
+        'Nothing was changed, and most likely there is nothing for you to do. If you would rather have the older board up, reply YES to the email for that board.',
       );
     }
 
@@ -239,14 +307,14 @@ export default async (req: Request, _context: Context): Promise<Response> => {
     return message(
       200,
       'The board is published',
-      'The website updates in a minute or two. If no board has gone up on the Facebook page this week, that post follows by itself. There is nothing else to do.',
+      'The website updates in a minute or two. If no board has gone up on the Facebook page this week, the Facebook post goes up on its own. There is nothing else to do.',
     );
   } catch (e) {
     console.error('Approve link failed:', e);
     return message(
       502,
       'We could not finish that',
-      'The website did not confirm, so the board may or may not be up. Wait a minute, then open the link in the email again. It will tell you if the board is already published, or let you try once more.',
+      'The board may not be published. Wait a minute, then open the link in the email again. It will tell you if the board is already published, or let you try once more.',
     );
   }
 };
