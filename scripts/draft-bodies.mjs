@@ -53,6 +53,12 @@ Merging approves it. It stays hidden until its pubDate (${meta.pubDate}); the Mo
     : `1. **Recommended:** merge it as is.
 2. Comment here with changes; a session edits the post before you merge.
 3. Close the PR (the post is dropped).`;
+  // The ops check issue-ask-shape (op #2010): at most 5 open questions and an "If nothing is done:" line above the
+  // first heading. Questions past the fifth go under their own heading.
+  const MAX_TOP = 5;
+  const box = (q) => `- [ ] ${q}`;
+  const topQuestions = meta.pleaseConfirm.length ? meta.pleaseConfirm.slice(0, MAX_TOP).map(box).join('\n') : confirmBlock;
+  const moreQuestions = meta.pleaseConfirm.slice(MAX_TOP).map(box).join('\n');
   out = `[claude routine] Weekly Local Post, monthly draft run
 
 Approve the blog post for **${meta.pubDate}**: "${meta.title}" (${kindLabel})?
@@ -63,12 +69,16 @@ Options:
 ${recommended}
 
 Please confirm:
-${confirmBlock}
+${topQuestions}
+
+If nothing is done: the draft pull request stays unmerged and nothing from it is published.
 
 Sources:
 ${sourcesBlock}
 
-Evidence: the PR body lists what the fact-check pass cut. Approved posts go live one per week on their Monday, so all of this month's drafts can be reviewed in one sitting.`;
+Evidence: the PR body lists what the fact-check pass cut. Approved posts go live one per week on their Monday, so all of this month's drafts can be reviewed in one sitting.${moreQuestions ? `\n\n## Also please confirm\n${moreQuestions}` : ''}
+
+follow-up: queue copperline-eatery/TODO.md`;
 } else {
   console.error('--kind must be pr or issue');
   process.exit(1);
